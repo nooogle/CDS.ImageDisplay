@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Concurrent;
 using System.Drawing;
 using System.Drawing.Imaging;
 
@@ -12,10 +11,7 @@ namespace CDS.ImageDisplay.WinForms.BitmapDisplay;
 /// </summary>
 internal sealed class ImageWrapper : IDisposable
 {
-    private GreyscalePaletteMode _greyscalePaletteMode = GreyscalePaletteMode.Standard;
-
-    // Shared by all wrappers, including those written to from non-UI threads
-    private static readonly ConcurrentDictionary<GreyscalePaletteMode, Color[]> s_paletteCache = new();
+    private GreyscalePalette _greyscalePalette = GreyscalePalette.ForMode(GreyscalePaletteMode.Standard);
 
 
     /// <summary>
@@ -31,18 +27,18 @@ internal sealed class ImageWrapper : IDisposable
 
 
     /// <summary>
-    /// Palette mode applied to 8bpp indexed images. Changing this re-applies
+    /// Palette applied to 8bpp indexed images. Changing this re-applies
     /// the palette to the current bitmap immediately.
     /// </summary>
-    public GreyscalePaletteMode GreyscalePaletteMode
+    public GreyscalePalette GreyscalePalette
     {
-        get => _greyscalePaletteMode;
+        get => _greyscalePalette;
 
         set
         {
-            if (_greyscalePaletteMode != value)
+            if (!ReferenceEquals(_greyscalePalette, value))
             {
-                _greyscalePaletteMode = value;
+                _greyscalePalette = value ?? throw new ArgumentNullException(nameof(value));
                 ApplyGreyscalePaletteIf8bpp();
             }
         }
@@ -82,11 +78,8 @@ internal sealed class ImageWrapper : IDisposable
 
             if (sameSpecification)
             {
-                if (Image.PixelFormat == PixelFormat.Format8bppIndexed)
-                {
-                    ApplyGreyscalePaletteIf8bpp();
-                }
-
+                // No palette work: copying pixels leaves the colour table alone, and a palette
+                // change is applied to both buffers when it is made.
                 CopyImageBitsIntoExisting(imageSource);
             }
             else
@@ -160,7 +153,7 @@ internal sealed class ImageWrapper : IDisposable
 
 
     /// <summary>
-    /// Applies the current <see cref="GreyscalePaletteMode"/> to <see cref="Image"/>
+    /// Applies the current <see cref="GreyscalePalette"/> to <see cref="Image"/>
     /// if it is an 8bpp indexed bitmap. No-op otherwise.
     /// </summary>
     private void ApplyGreyscalePaletteIf8bpp()
@@ -170,66 +163,9 @@ internal sealed class ImageWrapper : IDisposable
             return;
         }
 
-        Color[] colors = GetPaletteForMode(_greyscalePaletteMode);
+        // Bitmap.Palette returns a copy, so it has to be assigned back to take effect.
         ColorPalette palette = Image.Palette;
-
-        for (int i = 0; i < 256; i++)
-        {
-            palette.Entries[i] = colors[i];
-        }
-
+        _greyscalePalette.CopyTo(palette);
         Image.Palette = palette;
-    }
-
-
-    /// <summary>
-    /// Returns a cached 256-entry colour array for the given mode, building it on first access.
-    /// </summary>
-    private static Color[] GetPaletteForMode(GreyscalePaletteMode mode) =>
-        s_paletteCache.GetOrAdd(mode, static m => m switch
-        {
-            GreyscalePaletteMode.Standard => BuildPalette([0, 255], [Color.Black, Color.White]),
-            GreyscalePaletteMode.Inverted => BuildPalette([0, 255], [Color.White, Color.Black]),
-            GreyscalePaletteMode.HighlightSaturated => BuildPalette(
-                [0, 254, 255],
-                [Color.Black, Color.FromArgb(254, 254, 254), Color.Red]),
-            _ => BuildPalette([0, 255], [Color.Black, Color.White]),
-        });
-
-
-    /// <summary>
-    /// Builds a 256-entry palette by linearly interpolating between the supplied colour stops.
-    /// <paramref name="indices"/> and <paramref name="stops"/> must be the same length,
-    /// with the first index being 0 and the last being 255.
-    /// </summary>
-    private static Color[] BuildPalette(int[] indices, Color[] stops)
-    {
-        var palette = new Color[256];
-
-        for (int segment = 0; segment < indices.Length - 1; segment++)
-        {
-            int startIdx = indices[segment];
-            int endIdx = indices[segment + 1];
-            double range = endIdx - startIdx;
-
-            double startR = stops[segment].R;
-            double startG = stops[segment].G;
-            double startB = stops[segment].B;
-
-            double deltaR = stops[segment + 1].R - startR;
-            double deltaG = stops[segment + 1].G - startG;
-            double deltaB = stops[segment + 1].B - startB;
-
-            for (int i = startIdx; i <= endIdx; i++)
-            {
-                double t = (i - startIdx) / range;
-                palette[i] = Color.FromArgb(
-                    (int)(startR + t * deltaR),
-                    (int)(startG + t * deltaG),
-                    (int)(startB + t * deltaB));
-            }
-        }
-
-        return palette;
     }
 }

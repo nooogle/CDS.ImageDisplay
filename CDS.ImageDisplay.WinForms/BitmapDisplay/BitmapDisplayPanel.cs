@@ -50,6 +50,9 @@ public partial class BitmapDisplayPanel : UserControl, ICoordinateMapper
     /// </summary>
     private bool _isDisposed;
 
+    private GreyscalePaletteMode _greyscalePaletteMode = GreyscalePaletteMode.Standard;
+    private GreyscalePalette? _customGreyscalePalette;
+
     private readonly VirtualDisplay _virtualDisplay;
     private readonly Stopwatch _stopwatch = new();
     private readonly DragManager _dragManager;
@@ -618,29 +621,88 @@ public partial class BitmapDisplayPanel : UserControl, ICoordinateMapper
     /// <remarks>
     /// Only affects images with <see cref="System.Drawing.Imaging.PixelFormat.Format8bppIndexed"/>;
     /// has no visible effect on 24/32-bit images. Changing the mode triggers a repaint.
+    /// <see cref="GreyscalePaletteMode.Custom"/> uses <see cref="CustomGreyscalePalette"/>.
+    /// Set it on the UI thread only: unlike <c>SetImage</c>, it is not marshalled, and it
+    /// changes the bitmap being painted.
     /// </remarks>
+    /// <exception cref="ArgumentOutOfRangeException">The value is not a defined mode.</exception>
     [Category(s_categoryCDS)]
     [Description("Palette mode applied to 8bpp indexed images.")]
     [DefaultValue(GreyscalePaletteMode.Standard)]
     public GreyscalePaletteMode GreyscalePaletteMode
     {
-        get => _displayImage.GreyscalePaletteMode;
+        get => _greyscalePaletteMode;
 
         set
         {
-            if (_displayImage.GreyscalePaletteMode != value)
-            {
-                // Keep both buffers in step since they are swapped when a
-                // non-UI thread's image is applied.
-                lock (_imageLock)
-                {
-                    _pendingDisplayImage.GreyscalePaletteMode = value;
-                }
+            if (_greyscalePaletteMode == value) { return; }
 
-                _displayImage.GreyscalePaletteMode = value;
-                Invalidate();
-            }
+            // Resolved before storing, so an undefined mode throws without leaving the panel in it.
+            GreyscalePalette palette = ResolvePalette(value, _customGreyscalePalette);
+            _greyscalePaletteMode = value;
+            ApplyGreyscalePalette(palette);
         }
+    }
+
+
+    /// <summary>
+    /// The palette shown while <see cref="GreyscalePaletteMode"/> is
+    /// <see cref="GreyscalePaletteMode.Custom"/>; the standard greyscale palette is shown
+    /// while this is <see langword="null"/>. Make one with <see cref="GreyscalePalette.FromColors"/>
+    /// or <see cref="GreyscalePalette.FromStops"/>.
+    /// </summary>
+    /// <remarks>
+    /// Setting this does not change <see cref="GreyscalePaletteMode"/>. Changing it while the
+    /// custom mode is selected triggers a repaint. Set it on the UI thread only: unlike
+    /// <c>SetImage</c>, it is not marshalled, and it changes the bitmap being painted.
+    /// </remarks>
+    [Browsable(false)]
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    public GreyscalePalette? CustomGreyscalePalette
+    {
+        get => _customGreyscalePalette;
+
+        set
+        {
+            if (ReferenceEquals(_customGreyscalePalette, value)) { return; }
+
+            _customGreyscalePalette = value;
+            if (_greyscalePaletteMode == GreyscalePaletteMode.Custom) { ApplyGreyscalePalette(EffectiveGreyscalePalette); }
+        }
+    }
+
+
+    /// <summary>
+    /// The palette that <see cref="GreyscalePaletteMode"/> and
+    /// <see cref="CustomGreyscalePalette"/> currently select.
+    /// </summary>
+    [Browsable(false)]
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    public GreyscalePalette EffectiveGreyscalePalette =>
+        ResolvePalette(_greyscalePaletteMode, _customGreyscalePalette);
+
+
+    private static GreyscalePalette ResolvePalette(GreyscalePaletteMode mode, GreyscalePalette? custom) =>
+        mode == GreyscalePaletteMode.Custom
+            ? custom ?? GreyscalePalette.ForMode(GreyscalePaletteMode.Standard)
+            : GreyscalePalette.ForMode(mode);
+
+
+    private void ApplyGreyscalePalette(GreyscalePalette palette)
+    {
+        // Not marshalled like SetImage: the displayed bitmap's palette is rewritten in place,
+        // which races OnPaint if done from any other thread.
+        Debug.Assert(_uiDispatcher.IsOnUIThread, "Set the greyscale palette properties on the UI thread.");
+
+        // Keep both buffers in step since they are swapped when a
+        // non-UI thread's image is applied.
+        lock (_imageLock)
+        {
+            _pendingDisplayImage.GreyscalePalette = palette;
+        }
+
+        _displayImage.GreyscalePalette = palette;
+        Invalidate();
     }
 
 
