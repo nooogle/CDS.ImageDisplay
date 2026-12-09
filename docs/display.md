@@ -106,23 +106,47 @@ The factor is clamped to [0.01, 100.0] and defaults to 1.0. It affects only the 
 
 ## Greyscale palette
 
-For 8-bit indexed (greyscale) images, the `GreyscalePaletteMode` property controls how pixel values are mapped to colours. It has no effect on 24/32-bit images.
+For 8-bit indexed (greyscale) images, the `GreyscalePaletteMode` property controls how pixel values are mapped to colours. It has no effect on 24/32-bit images. A palette only changes the bitmap's colour table, so it costs nothing per frame.
 
 | Mode | Behaviour |
 |---|---|
 | `Standard` | 0 → black, 255 → white (default) |
 | `Inverted` | 0 → white, 255 → black |
-| `HighlightSaturated` | Standard greyscale, but fully saturated pixels (255) are highlighted in red |
+| `HighlightSaturated` | Standard greyscale, but saturated pixels (255) are red |
+| `HighlightClipped` | Standard greyscale, but saturated pixels (255) are red and zero-level pixels (0) are blue |
+| `Fire` | ImageJ's "Fire": black → blue → red → orange → white |
+| `Hot` | black → red → yellow → white |
+| `Jet` | blue → cyan → yellow → red. High contrast, but not perceptually uniform |
+| `Viridis` | dark blue → green → yellow. Perceptually uniform and colour-blind friendly |
+| `Inferno` | black → purple → orange → pale yellow. Perceptually uniform |
+| `Custom` | `CustomGreyscalePalette`, or `Standard` while that is null |
 
 ```csharp
-// Invert the image for X-ray-style viewing:
-panel.GreyscalePaletteMode = GreyscalePaletteMode.Inverted;
+// Flag blown-out and fully dark pixels while setting exposure:
+panel.GreyscalePaletteMode = GreyscalePaletteMode.HighlightClipped;
 
-// Flag blown-out pixels:
-panel.GreyscalePaletteMode = GreyscalePaletteMode.HighlightSaturated;
+// Bring out faint intensity differences:
+panel.GreyscalePaletteMode = GreyscalePaletteMode.Viridis;
 ```
 
 Changing the mode triggers an immediate repaint.
+
+### Custom palettes
+
+`GreyscalePalette` is an immutable 256-entry palette. Make one from colour stops, which are blended linearly, or from exactly 256 colours, then select it with the `Custom` mode:
+
+```csharp
+// Greyscale, with everything from 200 up banded in orange:
+panel.CustomGreyscalePalette = GreyscalePalette.FromStops(
+    [0, 199, 200, 255],
+    [Color.Black, Color.FromArgb(199, 199, 199), Color.DarkOrange, Color.DarkOrange]);
+panel.GreyscalePaletteMode = GreyscalePaletteMode.Custom;
+
+// Or one colour per grey level:
+panel.CustomGreyscalePalette = GreyscalePalette.FromColors(myColours); // 256 colours
+```
+
+Setting `CustomGreyscalePalette` does not change the mode. `GreyscalePalette.ForMode(mode)` returns the built-in palettes, for example to draw a colour bar, and `EffectiveGreyscalePalette` is the one the panel is currently showing.
 
 ## Custom image sources
 

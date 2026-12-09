@@ -50,6 +50,9 @@ public partial class BitmapDisplayPanel : UserControl, ICoordinateMapper
     /// </summary>
     private bool _isDisposed;
 
+    private GreyscalePaletteMode _greyscalePaletteMode = GreyscalePaletteMode.Standard;
+    private GreyscalePalette? _customGreyscalePalette;
+
     private readonly VirtualDisplay _virtualDisplay;
     private readonly Stopwatch _stopwatch = new();
     private readonly DragManager _dragManager;
@@ -618,29 +621,80 @@ public partial class BitmapDisplayPanel : UserControl, ICoordinateMapper
     /// <remarks>
     /// Only affects images with <see cref="System.Drawing.Imaging.PixelFormat.Format8bppIndexed"/>;
     /// has no visible effect on 24/32-bit images. Changing the mode triggers a repaint.
+    /// <see cref="GreyscalePaletteMode.Custom"/> uses <see cref="CustomGreyscalePalette"/>.
     /// </remarks>
+    /// <exception cref="ArgumentOutOfRangeException">The value is not a defined mode.</exception>
     [Category(s_categoryCDS)]
     [Description("Palette mode applied to 8bpp indexed images.")]
     [DefaultValue(GreyscalePaletteMode.Standard)]
     public GreyscalePaletteMode GreyscalePaletteMode
     {
-        get => _displayImage.GreyscalePaletteMode;
+        get => _greyscalePaletteMode;
 
         set
         {
-            if (_displayImage.GreyscalePaletteMode != value)
-            {
-                // Keep both buffers in step since they are swapped when a
-                // non-UI thread's image is applied.
-                lock (_imageLock)
-                {
-                    _pendingDisplayImage.GreyscalePaletteMode = value;
-                }
+            if (_greyscalePaletteMode == value) { return; }
 
-                _displayImage.GreyscalePaletteMode = value;
-                Invalidate();
-            }
+            // Checked before storing, so an undefined mode can't leave the panel in it.
+            if (value != GreyscalePaletteMode.Custom) { _ = GreyscalePalette.ForMode(value); }
+
+            _greyscalePaletteMode = value;
+            ApplyGreyscalePalette();
         }
+    }
+
+
+    /// <summary>
+    /// The palette shown while <see cref="GreyscalePaletteMode"/> is
+    /// <see cref="GreyscalePaletteMode.Custom"/>; the standard greyscale palette is shown
+    /// while this is <see langword="null"/>. Make one with <see cref="GreyscalePalette.FromColors"/>
+    /// or <see cref="GreyscalePalette.FromStops"/>.
+    /// </summary>
+    /// <remarks>
+    /// Setting this does not change <see cref="GreyscalePaletteMode"/>. Changing it while the
+    /// custom mode is selected triggers a repaint.
+    /// </remarks>
+    [Browsable(false)]
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    public GreyscalePalette? CustomGreyscalePalette
+    {
+        get => _customGreyscalePalette;
+
+        set
+        {
+            if (ReferenceEquals(_customGreyscalePalette, value)) { return; }
+
+            _customGreyscalePalette = value;
+            if (_greyscalePaletteMode == GreyscalePaletteMode.Custom) { ApplyGreyscalePalette(); }
+        }
+    }
+
+
+    /// <summary>
+    /// The palette that <see cref="GreyscalePaletteMode"/> and
+    /// <see cref="CustomGreyscalePalette"/> currently select.
+    /// </summary>
+    [Browsable(false)]
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    public GreyscalePalette EffectiveGreyscalePalette =>
+        _greyscalePaletteMode == GreyscalePaletteMode.Custom
+            ? _customGreyscalePalette ?? GreyscalePalette.ForMode(GreyscalePaletteMode.Standard)
+            : GreyscalePalette.ForMode(_greyscalePaletteMode);
+
+
+    private void ApplyGreyscalePalette()
+    {
+        var palette = EffectiveGreyscalePalette;
+
+        // Keep both buffers in step since they are swapped when a
+        // non-UI thread's image is applied.
+        lock (_imageLock)
+        {
+            _pendingDisplayImage.GreyscalePalette = palette;
+        }
+
+        _displayImage.GreyscalePalette = palette;
+        Invalidate();
     }
 
 

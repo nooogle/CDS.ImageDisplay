@@ -19,101 +19,69 @@ namespace CDS.ImageDisplay.WinForms.Demo.DemoForms
         private void InitializeComponent()
         {
             _layout = new System.Windows.Forms.TableLayoutPanel();
-            _panelStandard = new CDS.ImageDisplay.WinForms.BitmapDisplay.BitmapDisplayPanel();
-            _panelInverted = new CDS.ImageDisplay.WinForms.BitmapDisplay.BitmapDisplayPanel();
-            _panelHighlightSaturated = new CDS.ImageDisplay.WinForms.BitmapDisplay.BitmapDisplayPanel();
-            _labelStandard = new System.Windows.Forms.Label();
-            _labelInverted = new System.Windows.Forms.Label();
-            _labelHighlightSaturated = new System.Windows.Forms.Label();
+            _panel = new CDS.ImageDisplay.WinForms.BitmapDisplay.BitmapDisplayPanel();
+            _labelMode = new System.Windows.Forms.Label();
+            _comboMode = new System.Windows.Forms.ComboBox();
             _layout.SuspendLayout();
             SuspendLayout();
             //
             // _layout
             //
-            _layout.ColumnCount = 3;
-            _layout.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 33.33f));
-            _layout.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 33.33f));
-            _layout.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 33.34f));
+            _layout.ColumnCount = 2;
+            _layout.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.AutoSize));
+            _layout.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100f));
             _layout.RowCount = 2;
             _layout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100f));
             _layout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 36f));
-            _layout.Controls.Add(_panelStandard, 0, 0);
-            _layout.Controls.Add(_panelInverted, 1, 0);
-            _layout.Controls.Add(_panelHighlightSaturated, 2, 0);
-            _layout.Controls.Add(_labelStandard, 0, 1);
-            _layout.Controls.Add(_labelInverted, 1, 1);
-            _layout.Controls.Add(_labelHighlightSaturated, 2, 1);
+            _layout.Controls.Add(_panel, 0, 0);
+            _layout.Controls.Add(_labelMode, 0, 1);
+            _layout.Controls.Add(_comboMode, 1, 1);
+            _layout.SetColumnSpan(_panel, 2);
             _layout.Dock = System.Windows.Forms.DockStyle.Fill;
             _layout.Name = "_layout";
             //
-            // _panelStandard
+            // _panel
             //
-            _panelStandard.DisplayMode = CDS.ImageDisplay.WinForms.BitmapDisplay.BitmapDisplayMode.FitToWindowCentred;
-            _panelStandard.GreyscalePaletteMode = CDS.ImageDisplay.WinForms.BitmapDisplay.GreyscalePaletteMode.Standard;
-            _panelStandard.Dock = System.Windows.Forms.DockStyle.Fill;
-            _panelStandard.Name = "_panelStandard";
-            _panelStandard.TabIndex = 0;
+            _panel.DisplayMode = CDS.ImageDisplay.WinForms.BitmapDisplay.BitmapDisplayMode.FitToWindowCentred;
+            _panel.Dock = System.Windows.Forms.DockStyle.Fill;
+            _panel.Name = "_panel";
+            _panel.TabIndex = 0;
             //
-            // _panelInverted
+            // _labelMode
             //
-            _panelInverted.DisplayMode = CDS.ImageDisplay.WinForms.BitmapDisplay.BitmapDisplayMode.FitToWindowCentred;
-            _panelInverted.GreyscalePaletteMode = CDS.ImageDisplay.WinForms.BitmapDisplay.GreyscalePaletteMode.Inverted;
-            _panelInverted.Dock = System.Windows.Forms.DockStyle.Fill;
-            _panelInverted.Name = "_panelInverted";
-            _panelInverted.TabIndex = 1;
+            _labelMode.Anchor = System.Windows.Forms.AnchorStyles.Left;
+            _labelMode.AutoSize = true;
+            _labelMode.Name = "_labelMode";
+            _labelMode.TabIndex = 1;
+            _labelMode.Text = "Palette mode:";
             //
-            // _panelHighlightSaturated
+            // _comboMode
             //
-            _panelHighlightSaturated.DisplayMode = CDS.ImageDisplay.WinForms.BitmapDisplay.BitmapDisplayMode.FitToWindowCentred;
-            _panelHighlightSaturated.GreyscalePaletteMode = CDS.ImageDisplay.WinForms.BitmapDisplay.GreyscalePaletteMode.HighlightSaturated;
-            _panelHighlightSaturated.Dock = System.Windows.Forms.DockStyle.Fill;
-            _panelHighlightSaturated.Name = "_panelHighlightSaturated";
-            _panelHighlightSaturated.TabIndex = 2;
-            //
-            // _labelStandard
-            //
-            _labelStandard.Dock = System.Windows.Forms.DockStyle.Fill;
-            _labelStandard.Text = "Standard  —  0→black, 255→white";
-            _labelStandard.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
-            _labelStandard.Name = "_labelStandard";
-            _labelStandard.TabIndex = 3;
-            //
-            // _labelInverted
-            //
-            _labelInverted.Dock = System.Windows.Forms.DockStyle.Fill;
-            _labelInverted.Text = "Inverted  —  0→white, 255→black";
-            _labelInverted.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
-            _labelInverted.Name = "_labelInverted";
-            _labelInverted.TabIndex = 4;
-            //
-            // _labelHighlightSaturated
-            //
-            _labelHighlightSaturated.Dock = System.Windows.Forms.DockStyle.Fill;
-            _labelHighlightSaturated.Text = "Highlight saturated  —  255→red, rest greyscale";
-            _labelHighlightSaturated.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
-            _labelHighlightSaturated.Name = "_labelHighlightSaturated";
-            _labelHighlightSaturated.TabIndex = 5;
+            _comboMode.Anchor = System.Windows.Forms.AnchorStyles.Left;
+            _comboMode.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            _comboMode.Name = "_comboMode";
+            _comboMode.Size = new System.Drawing.Size(200, 23);
+            _comboMode.TabIndex = 2;
+            _comboMode.SelectedIndexChanged += ComboMode_SelectedIndexChanged;
             //
             // FormGreyscalePalette
             //
             AutoScaleDimensions = new System.Drawing.SizeF(7F, 15F);
             AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            ClientSize = new System.Drawing.Size(960, 400);
+            ClientSize = new System.Drawing.Size(640, 440);
             Controls.Add(_layout);
             Name = "FormGreyscalePalette";
             Text = "Greyscale palette modes";
             _layout.ResumeLayout(false);
+            _layout.PerformLayout();
             ResumeLayout(false);
         }
 
         #endregion
 
         private System.Windows.Forms.TableLayoutPanel _layout;
-        private CDS.ImageDisplay.WinForms.BitmapDisplay.BitmapDisplayPanel _panelStandard;
-        private CDS.ImageDisplay.WinForms.BitmapDisplay.BitmapDisplayPanel _panelInverted;
-        private CDS.ImageDisplay.WinForms.BitmapDisplay.BitmapDisplayPanel _panelHighlightSaturated;
-        private System.Windows.Forms.Label _labelStandard;
-        private System.Windows.Forms.Label _labelInverted;
-        private System.Windows.Forms.Label _labelHighlightSaturated;
+        private CDS.ImageDisplay.WinForms.BitmapDisplay.BitmapDisplayPanel _panel;
+        private System.Windows.Forms.Label _labelMode;
+        private System.Windows.Forms.ComboBox _comboMode;
     }
 }

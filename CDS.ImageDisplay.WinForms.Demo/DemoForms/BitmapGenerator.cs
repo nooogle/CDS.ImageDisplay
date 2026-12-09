@@ -13,8 +13,8 @@ internal static class BitmapGenerator
 {
     /// <summary>
     /// Creates an 8bpp greyscale image designed to showcase greyscale palette modes.
-    /// Contains a smooth diagonal gradient background (0..220) plus two Gaussian hotspots
-    /// that saturate to 255, making the HighlightSaturated palette mode clearly visible.
+    /// Contains a smooth diagonal gradient background that clips to 0 in the top-left corner,
+    /// plus two Gaussian hotspots that saturate to 255, so both ends show in the highlight modes.
     /// </summary>
     public static Bitmap Make8bppSaturationDemo()
     {
@@ -45,7 +45,7 @@ internal static class BitmapGenerator
             int rowOffset = y * bitmapData.Stride;
             for (int x = 0; x < width; x++)
             {
-                float background = 5f + (x + y) / totalRange * 210f;
+                float background = -20f + (x + y) / totalRange * 235f;
 
                 float dx1 = x - cx1, dy1 = y - cy1;
                 float g1 = amp1 * (float)Math.Exp(-(dx1 * dx1 + dy1 * dy1) / (2f * sigma1 * sigma1));
