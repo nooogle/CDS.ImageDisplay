@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Drawing;
 using System.Drawing.Imaging;
+using System.Globalization;
 
 namespace CDS.ImageDisplay.WinForms.BitmapDisplay;
 
@@ -78,6 +79,11 @@ public sealed class GreyscalePalette
     /// </summary>
     /// <param name="mode">Any mode except <see cref="GreyscalePaletteMode.Custom"/>.</param>
     /// <returns>The shared palette for <paramref name="mode"/>.</returns>
+    /// <remarks>
+    /// To get the palette a panel is showing in any mode, including
+    /// <see cref="GreyscalePaletteMode.Custom"/> (for example to draw a colour bar), use
+    /// <see cref="BitmapDisplayPanel.EffectiveGreyscalePalette"/> instead.
+    /// </remarks>
     /// <exception cref="ArgumentException"><paramref name="mode"/> is <see cref="GreyscalePaletteMode.Custom"/>, which has no built-in palette.</exception>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="mode"/> is not a defined mode.</exception>
     public static GreyscalePalette ForMode(GreyscalePaletteMode mode) => mode switch
@@ -110,11 +116,13 @@ public sealed class GreyscalePalette
     {
         if (colors is null) { throw new ArgumentNullException(nameof(colors)); }
 
-        // Copied, so the caller can't change the palette after handing it over.
-        Color[] copy = colors.Select(Opaque).ToArray();
+        // Copied, so the caller can't change the palette after handing it over. One more than
+        // needed is read, so too many is detected without draining an endless sequence.
+        Color[] copy = colors.Take(EntryCount + 1).Select(Opaque).ToArray();
         if (copy.Length != EntryCount)
         {
-            throw new ArgumentException($"A palette needs exactly {EntryCount} colours; got {copy.Length}.", nameof(colors));
+            string got = copy.Length > EntryCount ? "more" : copy.Length.ToString(CultureInfo.InvariantCulture);
+            throw new ArgumentException($"A palette needs exactly {EntryCount} colours; got {got}.", nameof(colors));
         }
 
         return new GreyscalePalette(copy);

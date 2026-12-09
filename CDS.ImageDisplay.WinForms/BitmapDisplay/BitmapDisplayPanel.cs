@@ -690,6 +690,10 @@ public partial class BitmapDisplayPanel : UserControl, ICoordinateMapper
 
     private void ApplyGreyscalePalette(GreyscalePalette palette)
     {
+        // Not marshalled like SetImage: the displayed bitmap's palette is rewritten in place,
+        // which races OnPaint if done from any other thread.
+        Debug.Assert(_uiDispatcher.IsOnUIThread, "Set the greyscale palette properties on the UI thread.");
+
         // Keep both buffers in step since they are swapped when a
         // non-UI thread's image is applied.
         lock (_imageLock)

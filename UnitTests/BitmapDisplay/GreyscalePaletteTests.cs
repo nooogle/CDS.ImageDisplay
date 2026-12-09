@@ -180,6 +180,20 @@ public sealed class GreyscalePaletteTests
 
 
     [TestMethod]
+    public void FromColors_EndlessSequence_ThrowsWithoutDrainingIt()
+    {
+        static IEnumerable<Color> Endless()
+        {
+            while (true) { yield return Color.Green; }
+        }
+
+        var act = () => GreyscalePalette.FromColors(Endless());
+
+        act.Should().Throw<ArgumentException>();
+    }
+
+
+    [TestMethod]
     public void FromColors_Null_Throws()
     {
         var act = () => GreyscalePalette.FromColors(null!);
