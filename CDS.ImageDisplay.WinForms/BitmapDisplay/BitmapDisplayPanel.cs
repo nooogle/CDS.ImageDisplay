@@ -622,6 +622,8 @@ public partial class BitmapDisplayPanel : UserControl, ICoordinateMapper
     /// Only affects images with <see cref="System.Drawing.Imaging.PixelFormat.Format8bppIndexed"/>;
     /// has no visible effect on 24/32-bit images. Changing the mode triggers a repaint.
     /// <see cref="GreyscalePaletteMode.Custom"/> uses <see cref="CustomGreyscalePalette"/>.
+    /// Set it on the UI thread only: unlike <c>SetImage</c>, it is not marshalled, and it
+    /// changes the bitmap being painted.
     /// </remarks>
     /// <exception cref="ArgumentOutOfRangeException">The value is not a defined mode.</exception>
     [Category(s_categoryCDS)]
@@ -635,11 +637,10 @@ public partial class BitmapDisplayPanel : UserControl, ICoordinateMapper
         {
             if (_greyscalePaletteMode == value) { return; }
 
-            // Checked before storing, so an undefined mode can't leave the panel in it.
-            if (value != GreyscalePaletteMode.Custom) { _ = GreyscalePalette.ForMode(value); }
-
+            // Resolved before storing, so an undefined mode throws without leaving the panel in it.
+            GreyscalePalette palette = ResolvePalette(value, _customGreyscalePalette);
             _greyscalePaletteMode = value;
-            ApplyGreyscalePalette();
+            ApplyGreyscalePalette(palette);
         }
     }
 
@@ -652,7 +653,8 @@ public partial class BitmapDisplayPanel : UserControl, ICoordinateMapper
     /// </summary>
     /// <remarks>
     /// Setting this does not change <see cref="GreyscalePaletteMode"/>. Changing it while the
-    /// custom mode is selected triggers a repaint.
+    /// custom mode is selected triggers a repaint. Set it on the UI thread only: unlike
+    /// <c>SetImage</c>, it is not marshalled, and it changes the bitmap being painted.
     /// </remarks>
     [Browsable(false)]
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
@@ -665,7 +667,7 @@ public partial class BitmapDisplayPanel : UserControl, ICoordinateMapper
             if (ReferenceEquals(_customGreyscalePalette, value)) { return; }
 
             _customGreyscalePalette = value;
-            if (_greyscalePaletteMode == GreyscalePaletteMode.Custom) { ApplyGreyscalePalette(); }
+            if (_greyscalePaletteMode == GreyscalePaletteMode.Custom) { ApplyGreyscalePalette(EffectiveGreyscalePalette); }
         }
     }
 
@@ -677,15 +679,17 @@ public partial class BitmapDisplayPanel : UserControl, ICoordinateMapper
     [Browsable(false)]
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public GreyscalePalette EffectiveGreyscalePalette =>
-        _greyscalePaletteMode == GreyscalePaletteMode.Custom
-            ? _customGreyscalePalette ?? GreyscalePalette.ForMode(GreyscalePaletteMode.Standard)
-            : GreyscalePalette.ForMode(_greyscalePaletteMode);
+        ResolvePalette(_greyscalePaletteMode, _customGreyscalePalette);
 
 
-    private void ApplyGreyscalePalette()
+    private static GreyscalePalette ResolvePalette(GreyscalePaletteMode mode, GreyscalePalette? custom) =>
+        mode == GreyscalePaletteMode.Custom
+            ? custom ?? GreyscalePalette.ForMode(GreyscalePaletteMode.Standard)
+            : GreyscalePalette.ForMode(mode);
+
+
+    private void ApplyGreyscalePalette(GreyscalePalette palette)
     {
-        var palette = EffectiveGreyscalePalette;
-
         // Keep both buffers in step since they are swapped when a
         // non-UI thread's image is applied.
         lock (_imageLock)

@@ -106,7 +106,7 @@ The factor is clamped to [0.01, 100.0] and defaults to 1.0. It affects only the 
 
 ## Greyscale palette
 
-For 8-bit indexed (greyscale) images, the `GreyscalePaletteMode` property controls how pixel values are mapped to colours. It has no effect on 24/32-bit images. A palette only changes the bitmap's colour table, so it costs nothing per frame.
+For 8-bit indexed (greyscale) images, the `GreyscalePaletteMode` property controls how pixel values are mapped to colours. It has no effect on 24/32-bit images. A palette only changes the bitmap's colour table, and is applied when it changes rather than on every frame, so it costs nothing per frame. Set the palette properties on the UI thread: unlike `SetImage`, they are not marshalled.
 
 | Mode | Behaviour |
 |---|---|
@@ -133,7 +133,7 @@ Changing the mode triggers an immediate repaint.
 
 ### Custom palettes
 
-`GreyscalePalette` is an immutable 256-entry palette. Make one from colour stops, which are blended linearly, or from exactly 256 colours, then select it with the `Custom` mode:
+`GreyscalePalette` is an immutable 256-entry palette. Make one from colour stops, which are blended linearly, or from exactly 256 colours, then select it with the `Custom` mode. Every entry is made fully opaque, so alpha in the colours you supply is ignored:
 
 ```csharp
 // Greyscale, with everything from 200 up banded in orange:

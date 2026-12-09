@@ -100,6 +100,26 @@ public sealed class BitmapDisplayPanelPaletteTests
 
 
     [TestMethod]
+    public void SetImage_SameSizeFramesAfterAPaletteChange_KeepTheNewPalette()
+    {
+        RunWithIndexedImage(panel =>
+        {
+            panel.GreyscalePaletteMode = GreyscalePaletteMode.HighlightClipped;
+
+            // Same size and format, so the existing bitmap is reused and no palette is reapplied.
+            for (int i = 0; i < 3; i++)
+            {
+                using var bitmap = new Bitmap(8, 8, PixelFormat.Format8bppIndexed);
+                panel.SetImage(bitmap);
+            }
+
+            panel.DisplayImage!.Palette.Entries[0].ToArgb().Should().Be(Color.Blue.ToArgb());
+            panel.DisplayImage.Palette.Entries[255].ToArgb().Should().Be(Color.Red.ToArgb());
+        });
+    }
+
+
+    [TestMethod]
     public void GreyscalePaletteMode_SetBeforeImage_AppliesToTheFirstImage()
     {
         UIThreadHarness.Run(new QueuedSynchronizationContext(), () =>

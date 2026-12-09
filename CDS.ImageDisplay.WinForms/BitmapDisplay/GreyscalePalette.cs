@@ -11,6 +11,8 @@ namespace CDS.ImageDisplay.WinForms.BitmapDisplay;
 /// <remarks>
 /// Use <see cref="ForMode"/> for the built-in palettes, or <see cref="FromColors"/> and
 /// <see cref="FromStops"/> to make one for <see cref="BitmapDisplayPanel.CustomGreyscalePalette"/>.
+/// Every entry is fully opaque: any alpha in the colours supplied is ignored, because GDI+ would
+/// otherwise draw those grey levels see-through.
 /// </remarks>
 public sealed class GreyscalePalette
 {
@@ -56,7 +58,19 @@ public sealed class GreyscalePalette
     /// The colour for a grey level.
     /// </summary>
     /// <param name="greyLevel">The grey level, 0 to 255.</param>
-    public Color this[int greyLevel] => _colors[greyLevel];
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="greyLevel"/> is outside 0 to 255.</exception>
+    public Color this[int greyLevel]
+    {
+        get
+        {
+            if (greyLevel < 0 || greyLevel >= EntryCount)
+            {
+                throw new ArgumentOutOfRangeException(nameof(greyLevel), greyLevel, "Grey levels run from 0 to 255.");
+            }
+
+            return _colors[greyLevel];
+        }
+    }
 
 
     /// <summary>
@@ -86,7 +100,9 @@ public sealed class GreyscalePalette
     /// <summary>
     /// Makes a palette from one colour per grey level.
     /// </summary>
-    /// <param name="colors">Exactly <see cref="EntryCount"/> colours, for grey levels 0 to 255 in order.</param>
+    /// <param name="colors">
+    /// Exactly <see cref="EntryCount"/> colours, for grey levels 0 to 255 in order. Alpha is ignored.
+    /// </param>
     /// <returns>The palette.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="colors"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException"><paramref name="colors"/> does not hold exactly <see cref="EntryCount"/> colours.</exception>
@@ -95,7 +111,7 @@ public sealed class GreyscalePalette
         if (colors is null) { throw new ArgumentNullException(nameof(colors)); }
 
         // Copied, so the caller can't change the palette after handing it over.
-        var copy = colors.ToArray();
+        Color[] copy = colors.Select(Opaque).ToArray();
         if (copy.Length != EntryCount)
         {
             throw new ArgumentException($"A palette needs exactly {EntryCount} colours; got {copy.Length}.", nameof(colors));
@@ -111,7 +127,9 @@ public sealed class GreyscalePalette
     /// <param name="greyLevels">
     /// The grey level of each stop, strictly increasing, starting at 0 and ending at 255.
     /// </param>
-    /// <param name="colors">The colour at each stop; the same length as <paramref name="greyLevels"/>.</param>
+    /// <param name="colors">
+    /// The colour at each stop; the same length as <paramref name="greyLevels"/>. Alpha is ignored.
+    /// </param>
     /// <returns>The palette.</returns>
     /// <example>
     /// Greyscale with every level from 250 up shown in orange:
@@ -151,14 +169,13 @@ public sealed class GreyscalePalette
             int startLevel = greyLevels[segment];
             int endLevel = greyLevels[segment + 1];
             double range = endLevel - startLevel;
-            var start = colors[segment];
-            var end = colors[segment + 1];
+            Color start = colors[segment];
+            Color end = colors[segment + 1];
 
             for (int level = startLevel; level <= endLevel; level++)
             {
                 double t = (level - startLevel) / range;
                 palette[level] = Color.FromArgb(
-                    Blend(start.A, end.A, t),
                     Blend(start.R, end.R, t),
                     Blend(start.G, end.G, t),
                     Blend(start.B, end.B, t));
@@ -189,9 +206,12 @@ public sealed class GreyscalePalette
         var palette = new Color[EntryCount];
         for (int i = 0; i < EntryCount; i++)
         {
-            palette[i] = Color.FromArgb(255, Color.FromArgb(table[i]));
+            palette[i] = Opaque(Color.FromArgb(table[i]));
         }
 
         return new GreyscalePalette(palette);
     }
+
+
+    private static Color Opaque(Color color) => Color.FromArgb(255, color);
 }

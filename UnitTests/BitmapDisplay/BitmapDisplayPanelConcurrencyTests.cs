@@ -30,6 +30,16 @@ public sealed class BitmapDisplayPanelConcurrencyTests
 {
     private static readonly TimeSpan s_contentionTime = TimeSpan.FromSeconds(2);
 
+    private static readonly GreyscalePaletteMode[] s_modes =
+        Enum.GetValues(typeof(GreyscalePaletteMode)).Cast<GreyscalePaletteMode>().ToArray();
+
+    private static readonly GreyscalePalette?[] s_customPalettes =
+    [
+        null,
+        GreyscalePalette.FromColors(Enumerable.Repeat(Color.Lime, GreyscalePalette.EntryCount)),
+        GreyscalePalette.FromStops([0, 255], [Color.Navy, Color.Gold]),
+    ];
+
 
     /// <summary>
     /// A producer running flat out against a UI thread that is itself applying frames, setting
@@ -57,7 +67,12 @@ public sealed class BitmapDisplayPanelConcurrencyTests
 
                 if (random.Next(20) == 0)
                 {
-                    panel.GreyscalePaletteMode = (GreyscalePaletteMode)random.Next(3);
+                    panel.GreyscalePaletteMode = s_modes[random.Next(s_modes.Length)];
+                }
+
+                if (random.Next(40) == 0)
+                {
+                    panel.CustomGreyscalePalette = s_customPalettes[random.Next(s_customPalettes.Length)];
                 }
 
                 if (random.Next(100) == 0)
@@ -73,6 +88,13 @@ public sealed class BitmapDisplayPanelConcurrencyTests
             panel.DisplayImage.Should().NotBeNull();
             panel.DisplayImage!.Size.Should().Be(panel.ImageSize,
                 "the swapped-in buffer and the virtual display must agree");
+
+            if (panel.DisplayImage.PixelFormat == PixelFormat.Format8bppIndexed)
+            {
+                panel.DisplayImage.Palette.Entries.Select(c => c.ToArgb())
+                    .Should().Equal(panel.EffectiveGreyscalePalette.Colors.Select(c => c.ToArgb()),
+                        "whichever buffer ended up on display must carry the panel's current palette");
+            }
         });
     }
 

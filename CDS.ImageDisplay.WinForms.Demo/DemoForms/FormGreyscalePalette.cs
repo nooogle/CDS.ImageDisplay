@@ -22,8 +22,8 @@ internal sealed partial class FormGreyscalePalette : Form
         // An example custom palette: greyscale, with everything from 200 up banded in orange
         // so a "nearly saturated" region stands out before it actually clips.
         _panel.CustomGreyscalePalette = GreyscalePalette.FromStops(
-            [0, 199, 200, 254, 255],
-            [Color.Black, Color.FromArgb(199, 199, 199), Color.DarkOrange, Color.Gold, Color.Red]);
+            [0, 199, 200, 255],
+            [Color.Black, Color.FromArgb(199, 199, 199), Color.DarkOrange, Color.DarkOrange]);
 
         _comboMode.DataSource = Enum.GetValues(typeof(GreyscalePaletteMode));
         _comboMode.SelectedItem = GreyscalePaletteMode.Standard;

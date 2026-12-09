@@ -127,7 +127,7 @@ public sealed class GreyscalePaletteTests
 
         colors[0] = Color.Red;
 
-        palette[0].Should().Be(Color.Green);
+        palette[0].ToArgb().Should().Be(Color.Green.ToArgb());
     }
 
 
@@ -140,6 +140,42 @@ public sealed class GreyscalePaletteTests
         var act = () => GreyscalePalette.FromColors(Enumerable.Repeat(Color.Green, count));
 
         act.Should().Throw<ArgumentException>();
+    }
+
+
+    [TestMethod]
+    public void FromColors_TranslucentColours_AreMadeOpaque()
+    {
+        var colors = Enumerable.Repeat(Color.FromArgb(128, 10, 20, 30), 256).ToArray();
+        colors[0] = Color.Empty;
+
+        var palette = GreyscalePalette.FromColors(colors);
+
+        palette.Colors.Should().OnlyContain(c => c.A == 255);
+        palette[1].ToArgb().Should().Be(Color.FromArgb(10, 20, 30).ToArgb());
+    }
+
+
+    [TestMethod]
+    public void FromStops_TransparentStop_GivesOpaqueColours()
+    {
+        var palette = GreyscalePalette.FromStops([0, 255], [Color.Transparent, Color.FromArgb(0, 255, 0, 0)]);
+
+        palette.Colors.Should().OnlyContain(c => c.A == 255);
+        palette[255].ToArgb().Should().Be(Color.Red.ToArgb());
+    }
+
+
+    [TestMethod]
+    [DataRow(-1)]
+    [DataRow(256)]
+    public void Indexer_GreyLevelOutOfRange_ThrowsArgumentOutOfRange(int greyLevel)
+    {
+        var palette = GreyscalePalette.ForMode(GreyscalePaletteMode.Standard);
+
+        var act = () => palette[greyLevel];
+
+        act.Should().Throw<ArgumentOutOfRangeException>();
     }
 
 

@@ -78,11 +78,8 @@ internal sealed class ImageWrapper : IDisposable
 
             if (sameSpecification)
             {
-                if (Image.PixelFormat == PixelFormat.Format8bppIndexed)
-                {
-                    ApplyGreyscalePaletteIf8bpp();
-                }
-
+                // No palette work: copying pixels leaves the colour table alone, and a palette
+                // change is applied to both buffers when it is made.
                 CopyImageBitsIntoExisting(imageSource);
             }
             else
