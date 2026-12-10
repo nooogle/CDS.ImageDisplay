@@ -148,6 +148,7 @@ namespace CDS.ImageDisplay.WinForms.Demo.DemoForms
             AutoScaleDimensions = new System.Drawing.SizeF(7F, 15F);
             AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             ClientSize = new System.Drawing.Size(900, 560);
+            MinimumSize = new System.Drawing.Size(880, 400);
             Controls.Add(_layout);
             Name = "FormGreyscalePalette";
             Text = "Greyscale palette modes";

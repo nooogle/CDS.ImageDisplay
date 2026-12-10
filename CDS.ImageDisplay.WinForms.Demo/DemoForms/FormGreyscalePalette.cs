@@ -72,15 +72,18 @@ internal sealed partial class FormGreyscalePalette : Form
     private void ColourBar_Paint(object? sender, PaintEventArgs e)
     {
         GreyscalePalette palette = _panel.EffectiveGreyscalePalette;
-        Rectangle bar = new(0, 0, _colourBar.ClientSize.Width, _colourBar.ClientSize.Height - 16);
-
-        for (int x = 0; x < bar.Width; x++)
-        {
-            using var pen = new Pen(palette[x * (GreyscalePalette.EntryCount - 1) / Math.Max(1, bar.Width - 1)]);
-            e.Graphics.DrawLine(pen, x, 0, x, bar.Height);
-        }
+        Rectangle bar = new(0, 0, _colourBar.ClientSize.Width, _colourBar.ClientSize.Height - Font.Height - 2);
 
         using var brush = new SolidBrush(ForeColor);
+        for (int i = 0; i < GreyscalePalette.EntryCount; i++)
+        {
+            int left = i * bar.Width / GreyscalePalette.EntryCount;
+            int right = (i + 1) * bar.Width / GreyscalePalette.EntryCount;
+            brush.Color = palette[i];
+            e.Graphics.FillRectangle(brush, left, 0, right - left, bar.Height);
+        }
+
+        brush.Color = ForeColor;
         e.Graphics.DrawString("0", Font, brush, 0, bar.Height);
         using var far = new StringFormat { Alignment = StringAlignment.Far };
         e.Graphics.DrawString("255", Font, brush, bar.Width, bar.Height, far);

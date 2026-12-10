@@ -98,7 +98,7 @@ internal static class BitmapGenerator
             {
                 buffer[rowOffset + x] = y < rampHeight
                     ? (byte)(x * 256 / width)
-                    : (byte)Math.Min(255, x * stepCount / width * (256 / (stepCount - 1)));
+                    : (byte)(x * stepCount / width * 255 / (stepCount - 1));
             }
         }
 
