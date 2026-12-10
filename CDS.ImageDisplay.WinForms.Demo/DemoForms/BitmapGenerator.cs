@@ -64,6 +64,50 @@ internal static class BitmapGenerator
     }
 
 
+    /// <summary>
+    /// Creates an 8bpp greyscale image whose top part is a smooth 0 to 255 ramp and whose bottom
+    /// part is the same range in 16 flat steps, so every entry of a palette is visible.
+    /// </summary>
+    public static Bitmap Make8bppRamp()
+    {
+        const int width = 512;
+        const int height = 192;
+        const int rampHeight = 128;
+        const int stepCount = 16;
+
+        var bitmap = new Bitmap(width, height, System.Drawing.Imaging.PixelFormat.Format8bppIndexed);
+
+        var palette = bitmap.Palette;
+        for (int i = 0; i < 256; i++)
+        {
+            palette.Entries[i] = Color.FromArgb(i, i, i);
+        }
+        bitmap.Palette = palette;
+
+        var bitmapData = bitmap.LockBits(
+            new Rectangle(0, 0, width, height),
+            System.Drawing.Imaging.ImageLockMode.WriteOnly,
+            System.Drawing.Imaging.PixelFormat.Format8bppIndexed);
+
+        var buffer = new byte[bitmapData.Stride * height];
+
+        for (int y = 0; y < height; y++)
+        {
+            int rowOffset = y * bitmapData.Stride;
+            for (int x = 0; x < width; x++)
+            {
+                buffer[rowOffset + x] = y < rampHeight
+                    ? (byte)(x * 256 / width)
+                    : (byte)Math.Min(255, x * stepCount / width * (256 / (stepCount - 1)));
+            }
+        }
+
+        Marshal.Copy(buffer, 0, bitmapData.Scan0, buffer.Length);
+        bitmap.UnlockBits(bitmapData);
+        return bitmap;
+    }
+
+
     public static Bitmap Make(Size imageSize)
     {
         var bitmap = new Bitmap(imageSize.Width, imageSize.Height, format: System.Drawing.Imaging.PixelFormat.Format32bppArgb);
