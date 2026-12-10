@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-CDS.ImageDisplay is a Windows Forms library (targeting `net10.0-windows`) for displaying, zooming, panning, and annotating images. It is published to NuGet as "CDS Imaging" and versioned via MinVer with a `V` tag prefix (e.g. `V2.2.0`).
+CDS.ImageDisplay is a Windows Forms library (multi-targeting `net10.0-windows` and `net48`) for displaying, zooming, panning, and annotating images. It is published to NuGet as "CDS Imaging" and versioned via MinVer with a `V` tag prefix (e.g. `V2.2.0`).
 
 ## Build & test commands
 
@@ -25,7 +25,7 @@ dotnet pack CDS.ImageDisplay.WinForms      # produce NuGet package
 | `CDS.ImageDisplay.WinForms` | Core library — the NuGet deliverable |
 | `UnitTests` | MSTest + AwesomeAssertions unit tests |
 | `BenchmarkTests` | BenchmarkDotNet performance tests for resource pooling |
-| `CDS.ImageDisplay.Demo` | WinForms demo app; uses OpenCvSharp4 — not part of the library |
+| `CDS.ImageDisplay.WinForms.Demo` | WinForms demo app — not part of the library |
 
 ## Architecture
 
@@ -59,7 +59,7 @@ Shapes are added to a `BitmapDisplayPanel` and drawn via its paint cycle. Each s
 
 - `SingleROIManager` — owns one interactive ROI on a `BitmapDisplayPanel`. Handles hit-testing against eight resize grapples plus a drag-to-move centre. Exposes `OnCommittedROIChanged` (mouse-up) and `OnDraggingROIChanged` (live).
 - `MultipleROIManager` — delegates to a list of `ISingleROIDescriptor` objects; tracks the active one during interaction.
-- `ROIWithGrapplesShape` — implements `ISingleROIDescriptor` and `ISingleROI`; renders the rectangle and its grapple handles. Min/max size constraints live here.
+- `ROIWithGrapplesShape` — implements `ISingleROIDescriptor`; renders the rectangle and its grapple handles. Min/max size constraints live here.
 
 Implement `ISingleROIDescriptor` to add custom ROI types to `MultipleROIManager`.
 
@@ -69,7 +69,7 @@ Implement `ISingleROIDescriptor` to add custom ROI types to `MultipleROIManager`
 - `UIDispatcher` — captures the UI thread and its `SynchronizationContext`; use `IsOnUIThread`/`TryPost` instead of `InvokeRequired`/`BeginInvoke` (which misbehave when a control has no handle). `BitmapDisplayPanel.SetImage` uses it for cross-thread updates.
 - `FormStatePersister` — saves/restores a form's bounds and maximised state. Restores in `ISupportInitialize.EndInit()` (designer-emitted, before the handle exists), never from `Load`: by Load the form is `Visible`, so setting `WindowState` calls `ShowWindow` and shows it mid-Load. `EndInit` runs before the designer's `ResumeLayout`, so the size is pre-divided by the pending auto-scale factor. Designer files without `EndInit` fall back to `HandleCreated` (bounds) and `Shown` (maximise, since `Form.CreateHandle` resets a state set earlier).
 - `SystemInfo` / `SystemInfoPanel` — GPU/CPU/memory introspection for diagnostics.
-- `Win32` — P/Invoke declarations.
+- `Win32Imports` — P/Invoke declarations.
 - `SerializableExpandableObjectConverter` — designer TypeConverter base for specs.
 
 ## Testing conventions
