@@ -965,14 +965,15 @@ public partial class BitmapDisplayPanel : UserControl, ICoordinateMapper
 
 
     /// <summary>
-    /// Draws a low-contrast red cross-hatch over the client area when no image is loaded.
+    /// Draws a light grey diagonal cross-hatch on a dark grey fill over the client area when no image
+    /// is loaded. Set <see cref="Control.BackgroundImage"/> to replace it.
     /// </summary>
     private void PaintNoImageHatch(PaintEventArgs paintEventArgs)
     {
         using var hatchBrush = new HatchBrush(
-            HatchStyle.LargeGrid,
-            foreColor: Color.FromArgb(255, 210, 160, 160),
-            backColor: BackColor);
+            HatchStyle.DiagonalCross,
+            foreColor: Color.FromArgb(88, 88, 88),
+            backColor: Color.FromArgb(48, 48, 48));
         paintEventArgs.Graphics.FillRectangle(hatchBrush, ClientRectangle);
     }
 
