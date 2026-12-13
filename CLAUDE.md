@@ -53,6 +53,8 @@ Shapes are added to a `BitmapDisplayPanel` and drawn via its paint cycle. Each s
 
 `DrawingToolsPool` caches `Pen`, `Brush`, and `Font` objects keyed on spec equality — avoids GDI+ churn in paint loops. Shape classes (`RectangleShape`, `CircleShape`, `LineShape`, `TextShape`, `CrosshairShape`, etc.) call into the pool.
 
+`OverlayManager` is a `Component` that attaches to one `BitmapDisplayPanel` (hooks `PaintOver`) and keeps a list of shapes plus an `OverlayTextPanel` (wraps `TextPanelStd`). The shape list and text lines are guarded by one lock; `BeginUpdate` freezes a snapshot that paint uses until the outermost scope closes. Repaints from non-UI threads go through a `UIDispatcher`, coalesced to one post outstanding. Drawing needs a real `WindowsFormsSynchronizationContext` on the UI thread (`DrawingToolsPool` checks), so its drawing tests run on an STA thread without the `QueuedSynchronizationContext` harness.
+
 `ColorJsonConverter` handles `System.Drawing.Color` ↔ JSON because the built-in serializer doesn't support it.
 
 ### RegionOfInterest namespace
