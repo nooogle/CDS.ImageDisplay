@@ -30,9 +30,27 @@ internal sealed partial class FormTestLauncher : Form
         AddTextPanelDemoNodes();
         AddAnnotationsDemoNodes();
         AddImageBrowsingDemoNodes();
+        AddOverlayManagerDemoNodes();
         AddUtilsDemoNodes();
 
         menuTree.ExpandAllGroups();
+    }
+
+    private void AddOverlayManagerDemoNodes()
+    {
+        MenuGroup overlayManager = menuTree.AddGroup("Overlay manager");
+
+        overlayManager.AddItem(
+            name: "Shapes and text panel",
+            tooltip: "An OverlayManager dropped on the form: every shape, text, the text panel, BeginUpdate and switching overlays off",
+            parent: this,
+            createForm: () => new DemoForms.OverlayManagerDemo.FormOverlayManagerGallery());
+
+        overlayManager.AddItem(
+            name: "Worker thread and layers",
+            tooltip: "Two OverlayManager layers on one panel; a simulated camera on a worker thread replaces the results layer every frame",
+            parent: this,
+            createForm: () => new DemoForms.OverlayManagerDemo.FormOverlayManagerWorkerThread());
     }
 
     private void AddUtilsDemoNodes()

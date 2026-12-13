@@ -1,8 +1,42 @@
 # Overlays
 
-Overlays let you draw static shapes over (or under) an image without subclassing `BitmapDisplayPanel`. Each shape is drawn from within a `PaintOver` or `PaintUnder` event handler. Shapes have no internal `Drawing` state — you pass a `DrawingSpec` to each `Draw()` call, which means multiple shapes can share the same spec.
+Overlays let you draw static shapes over (or under) an image without subclassing `BitmapDisplayPanel`. There are two ways to use them:
 
-## Quick example
+- **`OverlayManager`** — a component that keeps a list of shapes and a caption box, and paints them for you. The quickest route, and safe to drive from a worker thread.
+- **The shape classes directly** — draw each shape from your own `PaintOver` or `PaintUnder` handler, with a `DrawingSpec` you manage. Full control over what is drawn and when.
+
+## OverlayManager
+
+Drop an `OverlayManager` on the form from the toolbox and set its `BitmapDisplayPanel` property, or create one in code:
+
+```csharp
+var overlays = new OverlayManager(components) { BitmapDisplayPanel = bitmapDisplayPanel };
+
+overlays.AddRectangle(new RectangleF(100, 50, 200, 150), lineColor: Color.Lime, lineWidth: 2f);
+overlays.AddCircle(new PointF(320, 240), 25f, fillColor: Color.FromArgb(60, Color.Red));
+overlays.TextPanel.AddText("Found 1", TextPanelStdMsgTypes.Success);
+```
+
+Shapes are in image coordinates, drawn in the order added, and kept until `Clear()` (shapes and text) or `ClearShapes()`. `Enabled = false` hides them without clearing them. Available: `AddRectangle`, `AddCircle`, `AddEllipse`, `AddRotatedRectangle`, `AddDonut`, `AddLine`, `AddPolygon`, `AddCrosshair` and `AddText`; style arguments are optional.
+
+`TextPanel` is a caption box pinned to the top-left of the display rather than to the image, drawn by a [`TextPanelStd`](#textpanelstd) so each line is styled by its message type.
+
+**Threading.** Every member except `BitmapDisplayPanel` may be called from any thread and never blocks: the repaint is posted to the UI thread, and many changes made before it runs cost one repaint. Set `BitmapDisplayPanel`, and change `TextPanel.DrawingSpecs`, on the UI thread.
+
+**Replacing a frame's results.** Wrap the changes in `BeginUpdate()`, and the panel keeps painting the previous set until the scope closes, then repaints once:
+
+```csharp
+using (overlays.BeginUpdate())
+{
+    overlays.Clear();
+    overlays.AddCrosshair(found, length: 40f);
+    overlays.TextPanel.AddText($"Target at {found.X:0}, {found.Y:0}");
+}
+```
+
+**Layers.** Several managers can share a panel — for example a fixed search region and per-frame results — each with its own `Clear`, `Enabled` and `BeginUpdate`. They paint in the order they were attached, along with any other `PaintOver` handlers such as a ROI manager's.
+
+## Quick example (shape classes)
 
 ```csharp
 var spec = new DrawingSpec();
