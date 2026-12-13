@@ -13,8 +13,8 @@ namespace CDS.ImageDisplay.WinForms.Overlays;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Every member except <see cref="BitmapDisplayPanel"/> may be called from any thread and never blocks:
-/// the repaint is posted to the UI thread, and many changes made before it runs cost one repaint. Set
+/// Every member except <see cref="BitmapDisplayPanel"/> may be called from any thread and never waits
+/// for the UI thread: the repaint is posted to it, and many changes made before it runs cost one repaint. Set
 /// <see cref="BitmapDisplayPanel"/> on the UI thread.
 /// </para>
 /// <para>
@@ -398,8 +398,11 @@ public sealed class OverlayManager : Component
     /// </summary>
     public void Clear()
     {
-        ClearShapes();
-        TextPanel.Clear();
+        using (BeginUpdate())
+        {
+            ClearShapes();
+            TextPanel.Clear();
+        }
     }
 
     /// <summary>

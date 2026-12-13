@@ -35,14 +35,7 @@ public sealed class OverlayTextPanel
     /// </summary>
     /// <param name="text">The text to display.</param>
     /// <param name="type">The message type, which sets the style. Defaults to <see cref="TextPanelStdMsgTypes.Info"/>.</param>
-    public void AddText(string text, TextPanelStdMsgTypes type = TextPanelStdMsgTypes.Info) => AddMessage(type, text);
-
-    /// <summary>
-    /// Adds a line of text of the given type.
-    /// </summary>
-    /// <param name="type">The message type, which sets the style.</param>
-    /// <param name="text">The text to display.</param>
-    public void AddMessage(TextPanelStdMsgTypes type, string text)
+    public void AddText(string text, TextPanelStdMsgTypes type = TextPanelStdMsgTypes.Info)
     {
         if (text is null) { throw new ArgumentNullException(nameof(text)); }
 
@@ -61,7 +54,7 @@ public sealed class OverlayTextPanel
         if (text1 is null) { throw new ArgumentNullException(nameof(text1)); }
         if (text2 is null) { throw new ArgumentNullException(nameof(text2)); }
 
-        AddMessage(type, text1.PadRight(text1PaddedLength) + text2);
+        AddText(text1.PadRight(text1PaddedLength) + text2, type);
     }
 
     /// <summary>
@@ -79,7 +72,7 @@ public sealed class OverlayTextPanel
         if (text2 is null) { throw new ArgumentNullException(nameof(text2)); }
         if (text3 is null) { throw new ArgumentNullException(nameof(text3)); }
 
-        AddMessage(type, text1.PadRight(text1PaddedLength) + text2.PadRight(text2PaddedLength) + text3);
+        AddText(text1.PadRight(text1PaddedLength) + text2.PadRight(text2PaddedLength) + text3, type);
     }
 
     /// <summary>

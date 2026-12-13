@@ -21,7 +21,7 @@ Shapes are in image coordinates, drawn in the order added, and kept until `Clear
 
 `TextPanel` is a caption box pinned to the top-left of the display rather than to the image, drawn by a [`TextPanelStd`](#textpanelstd) so each line is styled by its message type.
 
-**Threading.** Every member except `BitmapDisplayPanel` may be called from any thread and never blocks: the repaint is posted to the UI thread, and many changes made before it runs cost one repaint. Set `BitmapDisplayPanel`, and change `TextPanel.DrawingSpecs`, on the UI thread.
+**Threading.** Every member except `BitmapDisplayPanel` may be called from any thread and never waits for the UI thread: the repaint is posted to it, and many changes made before it runs cost one repaint. Set `BitmapDisplayPanel`, and change `TextPanel.DrawingSpecs`, on the UI thread.
 
 **Replacing a frame's results.** Wrap the changes in `BeginUpdate()`, and the panel keeps painting the previous set until the scope closes, then repaints once:
 
@@ -33,6 +33,8 @@ using (overlays.BeginUpdate())
     overlays.TextPanel.AddText($"Target at {found.X:0}, {found.Y:0}");
 }
 ```
+
+The image and the overlays are separate updates, so a paint that lands between `SetImage(frame)` and the end of the scope shows the new frame under the previous frame's overlays. For a live view that lasts one repaint; if you capture the panel for a record, take it after the scope closes.
 
 **Layers.** Several managers can share a panel — for example a fixed search region and per-frame results — each with its own `Clear`, `Enabled` and `BeginUpdate`. They paint in the order they were attached, along with any other `PaintOver` handlers such as a ROI manager's.
 

@@ -74,11 +74,17 @@ internal sealed partial class FormOverlayManagerWorkerThread : Form
         catch (AggregateException ex) when (ex.InnerException is OperationCanceledException)
         {
         }
-
-        _cancellation.Dispose();
-        _cancellation = null;
-        _worker = null;
-        buttonStartStop.Text = "Start";
+        catch (AggregateException ex)
+        {
+            MessageBox.Show(this, ex.InnerException?.Message ?? ex.Message, "Worker failed", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+        finally
+        {
+            _cancellation.Dispose();
+            _cancellation = null;
+            _worker = null;
+            buttonStartStop.Text = "Start";
+        }
     }
 
     private void ButtonStartStop_Click(object? sender, EventArgs e)
