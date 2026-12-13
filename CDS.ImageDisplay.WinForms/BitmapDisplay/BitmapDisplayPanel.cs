@@ -1051,7 +1051,7 @@ public partial class BitmapDisplayPanel : UserControl, ICoordinateMapper
     /// </summary>
     protected override void OnMouseUp(MouseEventArgs e)
     {
-        if (e == null) { throw new ArgumentNullException(nameof(e)); } base.OnMouseUp(e);
+        if (e == null) { throw new ArgumentNullException(nameof(e)); }
 
         base.OnMouseUp(e);
 
