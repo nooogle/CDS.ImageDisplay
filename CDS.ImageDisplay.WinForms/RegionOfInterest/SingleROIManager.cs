@@ -364,16 +364,6 @@ public partial class SingleROIManager : Component
     private bool CanWorkWithROI => (BitmapDisplayPanel != null) && imageSize.HasValue;
 
 
-
-    /// <summary>
-    /// True if the spacebar is pressed.
-    /// </summary>
-    private static bool IsSpacebarPressed()
-    {
-        return (Win32Imports.GetKeyState(Win32Imports.VK_SPACE) & 0x8000) != 0;
-    }
-
-
     /// <summary>
     /// Handles the mouse down event to begin defining an ROI.
     /// </summary>
@@ -382,7 +372,7 @@ public partial class SingleROIManager : Component
         if (!CanWorkWithROI)
         { return; }
 
-        if (!IsSpacebarPressed() && (e.Button == MouseButtons.Left))
+        if (!Win32Imports.IsSpacebarPressed() && (e.Button == MouseButtons.Left))
         {
             OnLeftMouseButtonDown(e);
         }

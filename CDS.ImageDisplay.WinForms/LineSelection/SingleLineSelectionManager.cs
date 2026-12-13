@@ -274,11 +274,6 @@ public partial class SingleLineSelectionManager : Component
 
     private bool CanWorkWithLine => (BitmapDisplayPanel != null) && _imageSize.HasValue && _imageSize.Value.Width > 0 && _imageSize.Value.Height > 0;
 
-    private static bool IsSpacebarPressed()
-    {
-        return (Win32Imports.GetKeyState(Win32Imports.VK_SPACE) & 0x8000) != 0;
-    }
-
     private void BitmapDisplayPanel_OnImageSizeChanged(object? sender, ImageSizeChangedEventArgs e)
     {
         _imageSize = e.NewSize == Size.Empty ? null : e.NewSize;
@@ -300,7 +295,7 @@ public partial class SingleLineSelectionManager : Component
             return;
         }
 
-        if (!IsSpacebarPressed() && e.Button == MouseButtons.Left)
+        if (!Win32Imports.IsSpacebarPressed() && e.Button == MouseButtons.Left)
         {
             OnLeftMouseButtonDown(e);
         }
