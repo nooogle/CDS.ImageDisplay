@@ -169,6 +169,8 @@ public class MatImageSource : IImageSource
 bitmapDisplayPanel.SetImage(new MatImageSource(mat));
 ```
 
+`Stride` need not be a multiple of 4, and `Scan0` may point into a larger buffer — a sub-Mat (ROI) can be passed as it is, with its parent's step as the stride. The panel reads only each row's pixels and copies them into its own bitmap once, so the source can be released as soon as `SetImage` returns.
+
 ## Paint hooks
 
 Subscribe to `PaintOver` or `PaintUnder` for flicker-free custom drawing. Both events receive a `Graphics` object tied to the double-buffered paint cycle.

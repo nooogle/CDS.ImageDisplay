@@ -16,7 +16,10 @@ public interface IImageSource
 
 
     /// <summary>
-    /// Stride of the image
+    /// Bytes from the start of one row to the start of the next. It need not be a multiple of 4,
+    /// and may be negative for a bottom-up image; its magnitude must cover one row of pixels.
+    /// Only each row's pixels are read, so <see cref="Scan0"/> may point into a larger buffer,
+    /// such as a region of interest within a bigger image.
     /// </summary>
     int Stride { get; }
 

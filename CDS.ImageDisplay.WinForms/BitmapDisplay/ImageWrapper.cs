@@ -65,8 +65,12 @@ internal sealed class ImageWrapper : IDisposable
         if ((imageSource == null) || (imageSource.Size == Size.Empty))
         {
             DropImage();
+            return;
         }
-        else if (Image == null)
+
+        ValidateStride(imageSource);
+
+        if (Image == null)
         {
             CreateImageFromOther(imageSource);
         }
@@ -112,6 +116,10 @@ internal sealed class ImageWrapper : IDisposable
     /// Copy pixels from one image directly into another; the images
     /// must have the same specification (checked by the caller!)
     /// </summary>
+    /// <remarks>
+    /// Only each row's pixels are read, never the source's row padding, so the source may be
+    /// a view into a larger buffer whose last row ends where the view does.
+    /// </remarks>
     private void CopyImageBitsIntoExisting(IImageSource imageSource)
     {
         if (Image == null)
@@ -120,25 +128,62 @@ internal sealed class ImageWrapper : IDisposable
         var roi = new Rectangle(0, 0, Image.Width, Image.Height);
         BitmapData destBits = Image.LockBits(roi, ImageLockMode.WriteOnly, Image.PixelFormat);
 
-        int sourceBytesToCopy = imageSource.Stride * imageSource.Height;
-        int destBytesAvailable = destBits.Stride * destBits.Height;
-
-        unsafe
+        try
         {
-            System.Diagnostics.Debug.Assert(imageSource.Scan0 != destBits.Scan0);
-            System.Diagnostics.Debug.Assert(sourceBytesToCopy > 0);
-            System.Diagnostics.Debug.Assert(imageSource.Stride == destBits.Stride,
-                "Source and destination strides differ; only the destination stride was used before this fix.");
+            int rowBytes = GetRowBytes(imageSource);
+            int height = destBits.Height;
+            int sourceStride = imageSource.Stride;
+            int destStride = destBits.Stride;
+            long destBytesAvailable = (long)destStride * height;
 
-            Buffer.MemoryCopy(
-                source: (void*)imageSource.Scan0,
-                destination: (void*)destBits.Scan0,
-                destinationSizeInBytes: destBytesAvailable,
-                sourceBytesToCopy: sourceBytesToCopy);
+            unsafe
+            {
+                byte* source = (byte*)imageSource.Scan0;
+                byte* dest = (byte*)destBits.Scan0;
+
+                if (sourceStride == destStride)
+                {
+                    long bytesToCopy = ((long)destStride * (height - 1)) + rowBytes;
+                    Buffer.MemoryCopy(source, dest, destBytesAvailable, bytesToCopy);
+                }
+                else
+                {
+                    for (int row = 0; row < height; row++)
+                    {
+                        Buffer.MemoryCopy(
+                            source + ((long)row * sourceStride),
+                            dest + ((long)row * destStride),
+                            destStride,
+                            rowBytes);
+                    }
+                }
+            }
         }
-
-        Image.UnlockBits(destBits);
+        finally
+        {
+            Image.UnlockBits(destBits);
+        }
     }
+
+
+    /// <summary>
+    /// Throws if the source's stride is too short to hold a row of its pixels.
+    /// </summary>
+    private static void ValidateStride(IImageSource imageSource)
+    {
+        int rowBytes = GetRowBytes(imageSource);
+
+        if (Math.Abs((long)imageSource.Stride) < rowBytes)
+        {
+            throw new ArgumentException(
+                $"The image source's stride ({imageSource.Stride}) is shorter than one row of pixels ({rowBytes} bytes).",
+                nameof(imageSource));
+        }
+    }
+
+
+    private static int GetRowBytes(IImageSource imageSource) =>
+        (int)((((long)imageSource.Width * System.Drawing.Image.GetPixelFormatSize(imageSource.PixelFormat)) + 7) / 8);
 
 
     /// <summary>
