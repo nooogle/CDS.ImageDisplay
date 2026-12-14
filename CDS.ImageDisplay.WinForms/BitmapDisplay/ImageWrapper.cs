@@ -62,13 +62,11 @@ internal sealed class ImageWrapper : IDisposable
     /// </summary>
     public void SetNewImage(IImageSource? imageSource)
     {
-        if ((imageSource == null) || (imageSource.Size == Size.Empty))
+        if ((imageSource == null) || !HasPixels(imageSource))
         {
             DropImage();
             return;
         }
-
-        ValidateStride(imageSource);
 
         if (Image == null)
         {
@@ -117,8 +115,9 @@ internal sealed class ImageWrapper : IDisposable
     /// must have the same specification (checked by the caller!)
     /// </summary>
     /// <remarks>
-    /// Only each row's pixels are read, never the source's row padding, so the source may be
-    /// a view into a larger buffer whose last row ends where the view does.
+    /// Nothing past the last pixel of the last row is read, so the source may be a view into
+    /// a larger buffer that ends where the view does. When the strides match, the gaps between
+    /// rows are copied along with the pixels; they lie inside the source buffer either way.
     /// </remarks>
     private void CopyImageBitsIntoExisting(IImageSource imageSource)
     {
@@ -167,9 +166,16 @@ internal sealed class ImageWrapper : IDisposable
 
 
     /// <summary>
+    /// True if the source has at least one pixel; anything else is displayed as no image.
+    /// </summary>
+    internal static bool HasPixels(IImageSource imageSource) =>
+        (imageSource.Width > 0) && (imageSource.Height > 0);
+
+
+    /// <summary>
     /// Throws if the source's stride is too short to hold a row of its pixels.
     /// </summary>
-    private static void ValidateStride(IImageSource imageSource)
+    internal static void ValidateStride(IImageSource imageSource)
     {
         int rowBytes = GetRowBytes(imageSource);
 

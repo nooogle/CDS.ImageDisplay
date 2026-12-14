@@ -127,16 +127,17 @@ public sealed class ImageWrapperCopyTests
 
 
     [TestMethod]
-    public void SetNewImage_StrideShorterThanARow_Throws()
+    public void SetNewImage_ZeroHeight_DropsTheImage()
     {
-        byte[] buffer = new byte[64];
+        byte[] buffer = CreatePattern(16);
 
-        using var source = new BufferImageSource(buffer, offset: 0, width: 5, height: 2, stride: 12, PixelFormat.Format24bppRgb);
+        using var image = new BufferImageSource(buffer, offset: 0, width: 4, height: 4, stride: 4, PixelFormat.Format8bppIndexed);
+        using var empty = new BufferImageSource(buffer, offset: 0, width: 4, height: 0, stride: 4, PixelFormat.Format8bppIndexed);
         using var wrapper = new ImageWrapper();
 
-        Action act = () => wrapper.SetNewImage(source);
+        wrapper.SetNewImage(image);
+        wrapper.SetNewImage(empty);
 
-        act.Should().Throw<ArgumentException>();
         wrapper.Image.Should().BeNull();
     }
 
@@ -164,38 +165,5 @@ public sealed class ImageWrapperCopyTests
         {
             bitmap.UnlockBits(data);
         }
-    }
-
-
-    private sealed class BufferImageSource : IImageSource, IDisposable
-    {
-        private readonly GCHandle _handle;
-        private readonly int _offset;
-
-        public BufferImageSource(byte[] buffer, int offset, int width, int height, int stride, PixelFormat pixelFormat)
-        {
-            _handle = GCHandle.Alloc(buffer, GCHandleType.Pinned);
-            _offset = offset;
-            Width = width;
-            Height = height;
-            Stride = stride;
-            PixelFormat = pixelFormat;
-        }
-
-        public bool IsImageAvailable => true;
-
-        public int Stride { get; }
-
-        public int Width { get; }
-
-        public int Height { get; }
-
-        public Size Size => new(Width, Height);
-
-        public IntPtr Scan0 => _handle.AddrOfPinnedObject() + _offset;
-
-        public PixelFormat PixelFormat { get; }
-
-        public void Dispose() => _handle.Free();
     }
 }
