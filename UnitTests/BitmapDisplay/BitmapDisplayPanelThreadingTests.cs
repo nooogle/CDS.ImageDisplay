@@ -350,6 +350,53 @@ public sealed class BitmapDisplayPanelThreadingTests
     }
 
 
+    /// <summary>
+    /// A source rejected on the UI thread must not cancel a frame a worker has already queued.
+    /// </summary>
+    [TestMethod]
+    public void SetImage_ShortStrideOnUIThread_ThrowsAndKeepsTheQueuedFrame()
+    {
+        var context = new QueuedSynchronizationContext();
+
+        UIThreadHarness.Run(context, () =>
+        {
+            using var panel = new BitmapDisplayPanel();
+            _ = panel.Handle;
+
+            UIThreadHarness.RunOnWorker(() => SetImage(panel, 12, 8));
+
+            using var badSource = new BufferImageSource(new byte[64], offset: 0, width: 5, height: 2, stride: 12, PixelFormat.Format24bppRgb);
+            Action act = () => panel.SetImage(badSource);
+
+            act.Should().Throw<ArgumentException>();
+            context.RunAll();
+            panel.ImageSize.Should().Be(new Size(12, 8));
+        });
+    }
+
+
+    /// <summary>
+    /// A source with no rows is no image, rather than a GDI error.
+    /// </summary>
+    [TestMethod]
+    public void SetImage_ZeroHeightSource_ClearsTheDisplay()
+    {
+        var context = new QueuedSynchronizationContext();
+
+        UIThreadHarness.Run(context, () =>
+        {
+            using var panel = new BitmapDisplayPanel();
+            _ = panel.Handle;
+            SetImage(panel, 12, 8);
+
+            using var emptySource = new BufferImageSource(new byte[16], offset: 0, width: 640, height: 0, stride: 640, PixelFormat.Format8bppIndexed);
+            panel.SetImage(emptySource);
+
+            panel.ImageSize.Should().Be(Size.Empty);
+        });
+    }
+
+
     private static void SetImage(BitmapDisplayPanel panel, int width, int height) =>
         SetImage(panel, width, height, PixelFormat.Format24bppRgb);
 

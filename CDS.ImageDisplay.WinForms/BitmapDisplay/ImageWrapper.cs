@@ -62,11 +62,13 @@ internal sealed class ImageWrapper : IDisposable
     /// </summary>
     public void SetNewImage(IImageSource? imageSource)
     {
-        if ((imageSource == null) || (imageSource.Size == Size.Empty))
+        if ((imageSource == null) || !HasPixels(imageSource))
         {
             DropImage();
+            return;
         }
-        else if (Image == null)
+
+        if (Image == null)
         {
             CreateImageFromOther(imageSource);
         }
@@ -112,6 +114,11 @@ internal sealed class ImageWrapper : IDisposable
     /// Copy pixels from one image directly into another; the images
     /// must have the same specification (checked by the caller!)
     /// </summary>
+    /// <remarks>
+    /// Nothing past the last pixel of the last row is read, so the source may be a view into
+    /// a larger buffer that ends where the view does. When the strides match, the gaps between
+    /// rows are copied along with the pixels; they lie inside the source buffer either way.
+    /// </remarks>
     private void CopyImageBitsIntoExisting(IImageSource imageSource)
     {
         if (Image == null)
@@ -120,25 +127,69 @@ internal sealed class ImageWrapper : IDisposable
         var roi = new Rectangle(0, 0, Image.Width, Image.Height);
         BitmapData destBits = Image.LockBits(roi, ImageLockMode.WriteOnly, Image.PixelFormat);
 
-        int sourceBytesToCopy = imageSource.Stride * imageSource.Height;
-        int destBytesAvailable = destBits.Stride * destBits.Height;
-
-        unsafe
+        try
         {
-            System.Diagnostics.Debug.Assert(imageSource.Scan0 != destBits.Scan0);
-            System.Diagnostics.Debug.Assert(sourceBytesToCopy > 0);
-            System.Diagnostics.Debug.Assert(imageSource.Stride == destBits.Stride,
-                "Source and destination strides differ; only the destination stride was used before this fix.");
+            int rowBytes = GetRowBytes(imageSource);
+            int height = destBits.Height;
+            int sourceStride = imageSource.Stride;
+            int destStride = destBits.Stride;
+            long destBytesAvailable = (long)destStride * height;
 
-            Buffer.MemoryCopy(
-                source: (void*)imageSource.Scan0,
-                destination: (void*)destBits.Scan0,
-                destinationSizeInBytes: destBytesAvailable,
-                sourceBytesToCopy: sourceBytesToCopy);
+            unsafe
+            {
+                byte* source = (byte*)imageSource.Scan0;
+                byte* dest = (byte*)destBits.Scan0;
+
+                if (sourceStride == destStride)
+                {
+                    long bytesToCopy = ((long)destStride * (height - 1)) + rowBytes;
+                    Buffer.MemoryCopy(source, dest, destBytesAvailable, bytesToCopy);
+                }
+                else
+                {
+                    for (int row = 0; row < height; row++)
+                    {
+                        Buffer.MemoryCopy(
+                            source + ((long)row * sourceStride),
+                            dest + ((long)row * destStride),
+                            destStride,
+                            rowBytes);
+                    }
+                }
+            }
         }
-
-        Image.UnlockBits(destBits);
+        finally
+        {
+            Image.UnlockBits(destBits);
+        }
     }
+
+
+    /// <summary>
+    /// True if the source has at least one pixel; anything else is displayed as no image.
+    /// </summary>
+    internal static bool HasPixels(IImageSource imageSource) =>
+        (imageSource.Width > 0) && (imageSource.Height > 0);
+
+
+    /// <summary>
+    /// Throws if the source's stride is too short to hold a row of its pixels.
+    /// </summary>
+    internal static void ValidateStride(IImageSource imageSource)
+    {
+        int rowBytes = GetRowBytes(imageSource);
+
+        if (Math.Abs((long)imageSource.Stride) < rowBytes)
+        {
+            throw new ArgumentException(
+                $"The image source's stride ({imageSource.Stride}) is shorter than one row of pixels ({rowBytes} bytes).",
+                nameof(imageSource));
+        }
+    }
+
+
+    private static int GetRowBytes(IImageSource imageSource) =>
+        (int)((((long)imageSource.Width * System.Drawing.Image.GetPixelFormatSize(imageSource.PixelFormat)) + 7) / 8);
 
 
     /// <summary>

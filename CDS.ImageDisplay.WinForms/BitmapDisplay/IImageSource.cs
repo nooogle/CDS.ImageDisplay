@@ -16,7 +16,13 @@ public interface IImageSource
 
 
     /// <summary>
-    /// Stride of the image
+    /// Bytes from the start of one row to the start of the next: row N starts at
+    /// <see cref="Scan0"/> + N × <see cref="Stride"/>. It need not be a multiple of 4, and is
+    /// negative for a bottom-up image. Its magnitude must cover one row of pixels, otherwise
+    /// <see cref="BitmapDisplayPanel.SetImage(IImageSource)"/> throws
+    /// <see cref="ArgumentException"/>. Nothing past the last pixel of the last row is read, so
+    /// <see cref="Scan0"/> may point into a larger buffer, such as a region of interest within
+    /// a bigger image.
     /// </summary>
     int Stride { get; }
 
@@ -40,7 +46,8 @@ public interface IImageSource
 
 
     /// <summary>
-    /// Point to first pixel
+    /// Address of the first pixel of the top displayed row. For a bottom-up image (negative
+    /// <see cref="Stride"/>) that is the last row in memory, not the start of the buffer.
     /// </summary>
     IntPtr Scan0 { get; }
 

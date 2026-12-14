@@ -169,6 +169,8 @@ public class MatImageSource : IImageSource
 bitmapDisplayPanel.SetImage(new MatImageSource(mat));
 ```
 
+`Stride` need not be a multiple of 4, and `Scan0` may point into a larger buffer — a sub-Mat (ROI) can be passed as it is, with its parent's step as the stride. Row N starts at `Scan0 + N × Stride`, so for a bottom-up image the stride is negative and `Scan0` points at the last row in memory. The panel never reads past the last pixel of the last row, and copies the pixels into its own bitmap once, so the source can be released as soon as `SetImage` returns. A stride shorter than one row of pixels makes `SetImage` throw `ArgumentException`, leaving the display unchanged; a source with zero width or height clears it.
+
 ## Paint hooks
 
 Subscribe to `PaintOver` or `PaintUnder` for flicker-free custom drawing. Both events receive a `Graphics` object tied to the double-buffered paint cycle.

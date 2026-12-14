@@ -227,10 +227,23 @@ public partial class BitmapDisplayPanel : UserControl, ICoordinateMapper
     /// 
     /// When called on a non-UI thread this returns immediately; it will be a small
     /// amount of time later that the image is finally set as the display image.
+    ///
+    /// A source with no pixels (zero width or height) clears the display.
     /// </remarks>
+    /// <exception cref="ArgumentException">
+    /// The source's <see cref="IImageSource.Stride"/> is shorter than one row of its pixels. The
+    /// display, and any image a non-UI thread has queued, are left unchanged.
+    /// </exception>
     [Category(s_categoryCDS)]
     public void SetImage(IImageSource? imageSource)
     {
+        // Checked before either path changes any state, so a rejected source can't cancel a
+        // frame that a non-UI thread has already queued.
+        if ((imageSource is not null) && ImageWrapper.HasPixels(imageSource))
+        {
+            ImageWrapper.ValidateStride(imageSource);
+        }
+
         // Thread identity is used rather than InvokeRequired, which returns false on
         // every thread while the control has no window handle.
         if (_uiDispatcher.IsOnUIThread)
