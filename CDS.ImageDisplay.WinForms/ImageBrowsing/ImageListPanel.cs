@@ -25,8 +25,14 @@ public partial class ImageListPanel : UserControl
     /// <summary>Default file provider that enumerates and filters files in the current folder.</summary>
     private static readonly Func<string, Regex, IEnumerable<string>> s_defaultFileProvider = GetDefaultFiles;
 
-    /// <summary>Default thumbnail edge length in pixels.</summary>
+    /// <summary>Default thumbnail edge length in logical (96 dpi) pixels.</summary>
     private const int DefaultThumbnailHeight = 48;
+
+    /// <summary>Largest image edge an <see cref="ImageList"/> accepts.</summary>
+    private const int MaxImageListSize = 256;
+
+    /// <summary>Vertical padding the list adds around each thumbnail, in logical pixels.</summary>
+    private const int RowPadding = 6;
 
     /// <summary>Default regex pattern — matches common image file extensions.</summary>
     private const string DefaultRegexPattern = @"(?i)\.(png|jpg|jpeg|bmp|gif|tif|tiff)$";
@@ -162,7 +168,9 @@ public partial class ImageListPanel : UserControl
     }
 
     /// <summary>
-    /// Gets or sets the height (and width) of each thumbnail in pixels.
+    /// Gets or sets the height (and width) of each thumbnail in logical pixels — pixels at 100%
+    /// display scaling (96 dpi). Thumbnails are drawn at the control's current DPI, so 48 is 96
+    /// physical pixels at 200%, capped at 256 by <see cref="ImageList"/>.
     /// Minimum 16. Defaults to 48. Changing this property flushes the cache and re-populates the list.
     /// </summary>
     [DefaultValue(DefaultThumbnailHeight)]
@@ -175,7 +183,7 @@ public partial class ImageListPanel : UserControl
             if (_thumbnailHeight == clamped) { return; }
 
             _thumbnailHeight = clamped;
-            _imageList.ImageSize = new Size(_thumbnailHeight, _thumbnailHeight);
+            ApplyImageListSize();
             RefreshList();
         }
     }
@@ -204,7 +212,7 @@ public partial class ImageListPanel : UserControl
     public ImageListPanel()
     {
         InitializeComponent();
-        _imageList.ImageSize = new Size(_thumbnailHeight, _thumbnailHeight);
+        ApplyImageListSize();
         _debounceTimer.Interval = DebounceDelayMs;
         _listView.Columns.Add("Filename");
     }
@@ -217,10 +225,79 @@ public partial class ImageListPanel : UserControl
     {
         base.OnHandleCreated(e);
 
+        // Before a handle exists DeviceDpi is the system DPI. Under per-monitor awareness creating
+        // the handle reads the window's real DPI without raising OnDpiChangedAfterParent.
+        ApplyDpiIfChanged();
+
         if (_pendingInitialRefresh)
         {
             QueueInitialRefresh();
         }
+    }
+
+    /// <summary>
+    /// Redraws the thumbnails at the new DPI when the control moves to a monitor with different
+    /// scaling, keeping the file list, selection and scroll position.
+    /// </summary>
+    /// <param name="e">The event data.</param>
+    protected override void OnDpiChangedAfterParent(EventArgs e)
+    {
+        base.OnDpiChangedAfterParent(e);
+        ApplyDpiIfChanged();
+    }
+
+    // -----------------------------------------------------------------------
+    // DPI scaling
+    // -----------------------------------------------------------------------
+
+    /// <summary>The thumbnail edge length in physical pixels at the control's current DPI.</summary>
+    private int DeviceThumbnailSize => ScaleThumbnailSize(_thumbnailHeight, DeviceDpi);
+
+    /// <summary>The estimated height of one list row in physical pixels at the control's current DPI.</summary>
+    private int DeviceRowHeight => Math.Max(1, DeviceThumbnailSize + ScaleToDpi(RowPadding, DeviceDpi));
+
+    /// <summary>
+    /// Converts a thumbnail size in logical pixels to physical pixels at <paramref name="dpi"/>,
+    /// capped at the largest size an <see cref="ImageList"/> accepts.
+    /// </summary>
+    internal static int ScaleThumbnailSize(int logicalSize, int dpi) =>
+        Math.Min(MaxImageListSize, ScaleToDpi(logicalSize, dpi));
+
+    private static int ScaleToDpi(int logicalValue, int dpi) =>
+        (int)Math.Round(logicalValue * (dpi / 96.0));
+
+    /// <summary>
+    /// Resizes the image list and regenerates the thumbnails if the control's DPI no longer matches
+    /// the size they were made at.
+    /// </summary>
+    private void ApplyDpiIfChanged()
+    {
+        if (_imageList.ImageSize.Width == DeviceThumbnailSize) { return; }
+
+        ApplyImageListSize();
+        ResetCacheState();
+
+        if (_files.Count == 0) { return; }
+
+        if (_listView.IsHandleCreated)
+        {
+            _listView.Invalidate();
+            ScheduleVisibleLoad();
+        }
+        else
+        {
+            _pendingInitialRefresh = true;
+        }
+    }
+
+    /// <summary>
+    /// Sizes the image list for the current DPI. This discards every image it holds, so the cache
+    /// must be reset afterwards.
+    /// </summary>
+    private void ApplyImageListSize()
+    {
+        int size = DeviceThumbnailSize;
+        _imageList.ImageSize = new Size(size, size);
     }
 
     // -----------------------------------------------------------------------
@@ -302,7 +379,7 @@ public partial class ImageListPanel : UserControl
         if (_files.Count == 0 || !IsHandleCreated || !_listView.IsHandleCreated) { return; }
 
         int topIndex = _listView.TopItem?.Index ?? 0;
-        int rowHeight = Math.Max(1, _thumbnailHeight + 6);
+        int rowHeight = DeviceRowHeight;
         int visibleCount = _listView.ClientSize.Height / rowHeight + 2;
         int endIndex = Math.Min(_files.Count - 1, topIndex + visibleCount - 1);
 
@@ -389,7 +466,7 @@ public partial class ImageListPanel : UserControl
         if (_files.Count == 0) { return; }
 
         int topIndex = _listView.TopItem?.Index ?? 0;
-        int rowHeight = Math.Max(1, _thumbnailHeight + 6);
+        int rowHeight = DeviceRowHeight;
         int visibleCount = _listView.ClientSize.Height / rowHeight + 2;
 
         _pendingStart = topIndex;
@@ -499,7 +576,7 @@ public partial class ImageListPanel : UserControl
                 Bitmap? thumb = null;
                 try
                 {
-                    int size = _thumbnailHeight;
+                    int size = DeviceThumbnailSize;
                     thumb = await Task.Run(() => LoadThumbnail(file, size), token).ConfigureAwait(true);
                 }
                 catch (OperationCanceledException)
@@ -558,7 +635,8 @@ public partial class ImageListPanel : UserControl
 
     private Bitmap CreatePlaceholder()
     {
-        var bmp = new Bitmap(_thumbnailHeight, _thumbnailHeight);
+        int size = DeviceThumbnailSize;
+        var bmp = new Bitmap(size, size);
         using var g = Graphics.FromImage(bmp);
         g.Clear(Color.LightGray);
         return bmp;
