@@ -15,7 +15,7 @@ internal sealed class MainForm : Form
     /// <param name="folder">Folder whose images the panel should list.</param>
     /// <param name="width">Restored client area width, in pixels. Ignored if <paramref name="maximize"/> is <see langword="true"/>.</param>
     /// <param name="height">Restored client area height, in pixels. Ignored if <paramref name="maximize"/> is <see langword="true"/>.</param>
-    /// <param name="thumbnailHeight">Thumbnail edge length, in pixels — see <see cref="ImageListPanel.ThumbnailHeight"/>.</param>
+    /// <param name="thumbnailHeight">Thumbnail edge length, in logical (96 dpi) pixels — see <see cref="ImageListPanel.ThumbnailHeight"/>.</param>
     /// <param name="maximize">When <see langword="true"/>, the window opens maximized instead of at <paramref name="width"/>×<paramref name="height"/>.</param>
     public MainForm(string folder, int width, int height, int thumbnailHeight, bool maximize)
     {

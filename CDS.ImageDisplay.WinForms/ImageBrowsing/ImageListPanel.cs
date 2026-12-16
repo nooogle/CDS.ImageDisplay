@@ -225,6 +225,10 @@ public partial class ImageListPanel : UserControl
     {
         base.OnHandleCreated(e);
 
+        // Before a handle exists DeviceDpi is the system DPI. Under per-monitor awareness creating
+        // the handle reads the window's real DPI without raising OnDpiChangedAfterParent.
+        ApplyDpiIfChanged();
+
         if (_pendingInitialRefresh)
         {
             QueueInitialRefresh();
@@ -239,17 +243,7 @@ public partial class ImageListPanel : UserControl
     protected override void OnDpiChangedAfterParent(EventArgs e)
     {
         base.OnDpiChangedAfterParent(e);
-
-        if (_imageList.ImageSize.Width == DeviceThumbnailSize) { return; }
-
-        ApplyImageListSize();
-        ResetCacheState();
-
-        if (_files.Count > 0 && _listView.IsHandleCreated)
-        {
-            _listView.Invalidate();
-            ScheduleVisibleLoad();
-        }
+        ApplyDpiIfChanged();
     }
 
     // -----------------------------------------------------------------------
@@ -270,7 +264,31 @@ public partial class ImageListPanel : UserControl
         Math.Min(MaxImageListSize, ScaleToDpi(logicalSize, dpi));
 
     private static int ScaleToDpi(int logicalValue, int dpi) =>
-        (int)Math.Round(logicalValue * dpi / 96.0);
+        (int)Math.Round(logicalValue * (dpi / 96.0));
+
+    /// <summary>
+    /// Resizes the image list and regenerates the thumbnails if the control's DPI no longer matches
+    /// the size they were made at.
+    /// </summary>
+    private void ApplyDpiIfChanged()
+    {
+        if (_imageList.ImageSize.Width == DeviceThumbnailSize) { return; }
+
+        ApplyImageListSize();
+        ResetCacheState();
+
+        if (_files.Count == 0) { return; }
+
+        if (_listView.IsHandleCreated)
+        {
+            _listView.Invalidate();
+            ScheduleVisibleLoad();
+        }
+        else
+        {
+            _pendingInitialRefresh = true;
+        }
+    }
 
     /// <summary>
     /// Sizes the image list for the current DPI. This discards every image it holds, so the cache

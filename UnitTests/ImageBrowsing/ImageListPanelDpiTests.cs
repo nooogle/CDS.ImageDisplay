@@ -35,6 +35,7 @@ public sealed class ImageListPanelDpiTests
     [DataRow(128, 288)]
     [DataRow(256, 192)]
     [DataRow(1000, 96)]
+    [DataRow(20_000_000, 192)]
     public void ScaleThumbnailSize_ResultAbove256_CappedAt256(int logicalSize, int dpi)
     {
         ImageListPanel.ScaleThumbnailSize(logicalSize, dpi).Should().Be(256);
