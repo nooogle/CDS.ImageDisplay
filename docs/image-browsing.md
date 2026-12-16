@@ -12,6 +12,8 @@ imageListPanel.ItemDoubleClicked += (_, e) => OpenFile(e.FilePath);
 
 Thumbnails are debounced and loaded asynchronously. Loading only begins after scrolling has been idle for `DebounceDelayMs` (150 ms), so rapidly-scrolled items generate no I/O. Up to `MaxCachedThumbnails` (400) decoded thumbnails are kept in an LRU cache; older entries are evicted when the cache is full.
 
+`ThumbnailHeight` is in logical pixels (96 dpi). Thumbnails are drawn at the control's current DPI — 48 becomes 96 physical pixels at 200% scaling, capped at 256 — and are redrawn when the control moves to a monitor with different scaling. The host app must be DPI-aware for this to matter; a DPI-unaware app is stretched by Windows instead.
+
 ## File filtering
 
 The file list is built from the current folder using a configurable regex:
