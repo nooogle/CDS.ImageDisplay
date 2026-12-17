@@ -9,13 +9,20 @@ namespace BenchmarkTests.DrawBenchmarks.ResourcePoolBenchmarks;
 /// against retrieval from <see cref="DrawingToolsPool"/>.
 /// </summary>
 [MemoryDiagnoser]
-internal sealed class FontBenchmark
+public class FontBenchmark
 {
     private readonly FontSpec _fontSpec = new()
     {
         FontName = "Arial",
         FontSize = 12,
     };
+
+    /// <summary>
+    /// Satisfies <see cref="DrawingToolsPool.EnsureOnUIThread"/>; global setup runs on the benchmark thread.
+    /// </summary>
+    [GlobalSetup]
+    public void InstallUISynchronizationContext() =>
+        SynchronizationContext.SetSynchronizationContext(new System.Windows.Forms.WindowsFormsSynchronizationContext());
 
     /// <summary>
     /// Baseline: creates a new <see cref="Font"/> and immediately disposes it.

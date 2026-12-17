@@ -10,10 +10,6 @@ internal class Program
     {
         Console.WriteLine(SystemInfo.Get());
 
-        Console.WriteLine(
-            "\nNOTE: the resource pool throws an exception if it's used on a non-UI thread. Disable the" +
-            "check (temporarily!) to test it from this program.\n");
-
         Console.Write("Press any key to start > ");
         Console.ReadKey();
         Console.WriteLine();

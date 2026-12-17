@@ -9,9 +9,16 @@ namespace BenchmarkTests.DrawBenchmarks.ResourcePoolBenchmarks;
 /// against retrieval from <see cref="DrawingToolsPool"/>.
 /// </summary>
 [MemoryDiagnoser]
-internal sealed class BrushBenchmark
+public class BrushBenchmark
 {
     private readonly BrushSpec _brushSpec = new() { Color = Color.Aqua };
+
+    /// <summary>
+    /// Satisfies <see cref="DrawingToolsPool.EnsureOnUIThread"/>; global setup runs on the benchmark thread.
+    /// </summary>
+    [GlobalSetup]
+    public void InstallUISynchronizationContext() =>
+        SynchronizationContext.SetSynchronizationContext(new System.Windows.Forms.WindowsFormsSynchronizationContext());
 
     /// <summary>
     /// Baseline: creates a new <see cref="SolidBrush"/> and immediately disposes it.
