@@ -101,29 +101,30 @@ public class LineSelectionShape
     {
         Point startOnDisplay = bitmapDisplayPanel.MapImageToDisplay(Start, PixelAlign);
         Point endOnDisplay = bitmapDisplayPanel.MapImageToDisplay(End, PixelAlign);
+        int diameter = bitmapDisplayPanel.ScaleOverlayHandle(HandleDiameter);
 
         if (_lastStartOnDisplay == startOnDisplay &&
             _lastEndOnDisplay == endOnDisplay &&
-            _lastHandleDiameter == HandleDiameter)
+            _lastHandleDiameter == diameter)
         {
             return;
         }
 
         _lastStartOnDisplay = startOnDisplay;
         _lastEndOnDisplay = endOnDisplay;
-        _lastHandleDiameter = HandleDiameter;
+        _lastHandleDiameter = diameter;
 
-        _endpointHandleRectangles[0] = CreateHandleRect(startOnDisplay);
-        _endpointHandleRectangles[1] = CreateHandleRect(endOnDisplay);
+        _endpointHandleRectangles[0] = CreateHandleRect(startOnDisplay, diameter);
+        _endpointHandleRectangles[1] = CreateHandleRect(endOnDisplay, diameter);
     }
 
-    private Rectangle CreateHandleRect(Point location)
+    private static Rectangle CreateHandleRect(Point location, int diameter)
     {
         return new Rectangle(
-            x: location.X - (HandleDiameter / 2),
-            y: location.Y - (HandleDiameter / 2),
-            width: HandleDiameter,
-            height: HandleDiameter);
+            x: location.X - (diameter / 2),
+            y: location.Y - (diameter / 2),
+            width: diameter,
+            height: diameter);
     }
 
     /// <summary>

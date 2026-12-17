@@ -350,13 +350,17 @@ public partial class SingleLineSelectionManager : Component
             : LineDragMode.None;
     }
 
+    private int EffectiveDragBorder =>
+        BitmapDisplayPanel is null ? DragBorder : BitmapDisplayPanel.ScaleOverlayHandle(DragBorder);
+
     private Rectangle CreateHandleHitArea(Point point)
     {
+        int dragBorder = EffectiveDragBorder;
         return new Rectangle(
-            x: point.X - DragBorder,
-            y: point.Y - DragBorder,
-            width: DragBorder * 2,
-            height: DragBorder * 2);
+            x: point.X - dragBorder,
+            y: point.Y - dragBorder,
+            width: dragBorder * 2,
+            height: dragBorder * 2);
     }
 
     private bool IsMouseNearCommittedLine(Point mouseLocationOnDisplay, Point startOnDisplay, Point endOnDisplay)
@@ -367,13 +371,14 @@ public partial class SingleLineSelectionManager : Component
             Math.Max(startOnDisplay.X, endOnDisplay.X),
             Math.Max(startOnDisplay.Y, endOnDisplay.Y));
 
-        lineBounds.Inflate(DragBorder, DragBorder);
+        int dragBorder = EffectiveDragBorder;
+        lineBounds.Inflate(dragBorder, dragBorder);
         if (!lineBounds.Contains(mouseLocationOnDisplay))
         {
             return false;
         }
 
-        return DistanceFromPointToSegment(mouseLocationOnDisplay, startOnDisplay, endOnDisplay) <= DragBorder;
+        return DistanceFromPointToSegment(mouseLocationOnDisplay, startOnDisplay, endOnDisplay) <= dragBorder;
     }
 
     private void StartDraggingNewLine(Point imagePoint)

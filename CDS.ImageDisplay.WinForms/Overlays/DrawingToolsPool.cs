@@ -29,6 +29,9 @@ public sealed class DrawingToolsPool : IDisposable
     private readonly Dictionary<PenSpec, Pen> penCache = [];
     private readonly LinkedList<PenSpec> penOrder = new();
 
+    private readonly Dictionary<(PenSpec Spec, float Scale), Pen> scaledPenCache = [];
+    private readonly LinkedList<(PenSpec Spec, float Scale)> scaledPenOrder = new();
+
     private readonly Dictionary<BrushSpec, Brush> brushCache = [];
     private readonly LinkedList<BrushSpec> brushOrder = new();
 
@@ -50,14 +53,48 @@ public sealed class DrawingToolsPool : IDisposable
     }
 
     /// <summary>
+    /// Multiplier applied to the width of every pen <see cref="GetPen"/> returns. 1 except while a
+    /// <c>BitmapDisplayPanel</c> with <c>ScaleOverlayPensWithDpi</c> set is raising <c>PaintOver</c>, which
+    /// sets it for the duration of the handlers. UI thread only, like the rest of the pool.
+    /// </summary>
+    internal static float PenWidthScale { get; set; } = 1f;
+
+    /// <summary>
     /// Retrieves or creates a Pen based on the provided description.
     /// </summary>
+    /// <remarks>
+    /// While a <c>BitmapDisplayPanel</c> with <c>ScaleOverlayPensWithDpi</c> set is raising <c>PaintOver</c>,
+    /// the returned pen's width is the description's width scaled to that panel's DPI.
+    /// </remarks>
     public static Pen GetPen(PenSpec description)
     {
         if (description == null) { throw new ArgumentNullException(nameof(description)); }
 
         EnsureOnUIThread();
 
+        float scale = PenWidthScale;
+        return scale == 1f ? GetUnscaledPen(description) : GetScaledPen(description, scale);
+    }
+
+    private static Pen GetScaledPen(PenSpec description, float scale)
+    {
+        if (!instance.Value.scaledPenCache.TryGetValue((description, scale), out Pen? pen))
+        {
+            PenSpec scaled = description.Clone();
+            scaled.Width *= scale;
+            pen = scaled.Create();
+
+            (PenSpec, float) key = (description.Clone(), scale);
+            EvictIfNeeded(instance.Value.scaledPenCache, instance.Value.scaledPenOrder);
+            instance.Value.scaledPenCache[key] = pen;
+            instance.Value.scaledPenOrder.AddLast(key);
+        }
+
+        return pen;
+    }
+
+    private static Pen GetUnscaledPen(PenSpec description)
+    {
         if (!instance.Value.penCache.TryGetValue(description, out Pen? pen))
         {
             PenSpec key = description.Clone();
@@ -139,6 +176,14 @@ public sealed class DrawingToolsPool : IDisposable
 
         instance.Value.penCache.Clear();
         instance.Value.penOrder.Clear();
+
+        foreach (Pen pen in instance.Value.scaledPenCache.Values)
+        {
+            pen.Dispose();
+        }
+
+        instance.Value.scaledPenCache.Clear();
+        instance.Value.scaledPenOrder.Clear();
 
         foreach (Brush brush in instance.Value.brushCache.Values)
         {

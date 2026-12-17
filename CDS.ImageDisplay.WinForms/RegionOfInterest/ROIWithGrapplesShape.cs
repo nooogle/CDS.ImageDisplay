@@ -93,7 +93,7 @@ public class ROIWithGrapplesShape : ISingleROIDescriptor
         }
 
         Rectangle roiOnDisplay = bitmapDisplayPanel.MapImageToDisplay(ROI, PixelAlign);
-        RecalculateGrapplesRectangles(roiOnDisplay);
+        RecalculateGrapplesRectangles(roiOnDisplay, bitmapDisplayPanel.ScaleOverlayHandle(GrappleDiameter));
 
         Pen pen = DrawingToolsPool.GetPen(Drawing.Lines);
         Brush brush = DrawingToolsPool.GetBrush(Drawing.Fill);
@@ -122,35 +122,35 @@ public class ROIWithGrapplesShape : ISingleROIDescriptor
     /// <summary>
     /// Recalculates the rectangles for the grapple points.
     /// </summary>
-    private void RecalculateGrapplesRectangles(Rectangle roiOnDisplay)
+    private void RecalculateGrapplesRectangles(Rectangle roiOnDisplay, int diameter)
     {
-        if (lastROIOnDisplay == roiOnDisplay && lastGrappleDiameter == GrappleDiameter)
+        if (lastROIOnDisplay == roiOnDisplay && lastGrappleDiameter == diameter)
         { return; }
 
         lastROIOnDisplay = roiOnDisplay;
-        lastGrappleDiameter = GrappleDiameter;
+        lastGrappleDiameter = diameter;
 
-        grappleRectangles[0] = CreateGrappleRect(location: roiOnDisplay.Location);
-        grappleRectangles[1] = CreateGrappleRect(location: new Point(roiOnDisplay.Right, roiOnDisplay.Top));
-        grappleRectangles[2] = CreateGrappleRect(location: new Point(roiOnDisplay.Right, roiOnDisplay.Bottom));
-        grappleRectangles[3] = CreateGrappleRect(location: new Point(roiOnDisplay.Left, roiOnDisplay.Bottom));
-        grappleRectangles[4] = CreateGrappleRect(location: new Point(roiOnDisplay.Left + (roiOnDisplay.Width / 2), roiOnDisplay.Top));
-        grappleRectangles[5] = CreateGrappleRect(location: new Point(roiOnDisplay.Right, roiOnDisplay.Top + (roiOnDisplay.Height / 2)));
-        grappleRectangles[6] = CreateGrappleRect(location: new Point(roiOnDisplay.Left + (roiOnDisplay.Width / 2), roiOnDisplay.Bottom));
-        grappleRectangles[7] = CreateGrappleRect(location: new Point(roiOnDisplay.Left, roiOnDisplay.Top + (roiOnDisplay.Height / 2)));
+        grappleRectangles[0] = CreateGrappleRect(roiOnDisplay.Location, diameter);
+        grappleRectangles[1] = CreateGrappleRect(new Point(roiOnDisplay.Right, roiOnDisplay.Top), diameter);
+        grappleRectangles[2] = CreateGrappleRect(new Point(roiOnDisplay.Right, roiOnDisplay.Bottom), diameter);
+        grappleRectangles[3] = CreateGrappleRect(new Point(roiOnDisplay.Left, roiOnDisplay.Bottom), diameter);
+        grappleRectangles[4] = CreateGrappleRect(new Point(roiOnDisplay.Left + (roiOnDisplay.Width / 2), roiOnDisplay.Top), diameter);
+        grappleRectangles[5] = CreateGrappleRect(new Point(roiOnDisplay.Right, roiOnDisplay.Top + (roiOnDisplay.Height / 2)), diameter);
+        grappleRectangles[6] = CreateGrappleRect(new Point(roiOnDisplay.Left + (roiOnDisplay.Width / 2), roiOnDisplay.Bottom), diameter);
+        grappleRectangles[7] = CreateGrappleRect(new Point(roiOnDisplay.Left, roiOnDisplay.Top + (roiOnDisplay.Height / 2)), diameter);
     }
 
 
     /// <summary>
     /// Creates a rectangle for a grapple point.
     /// </summary>
-    private Rectangle CreateGrappleRect(Point location)
+    private static Rectangle CreateGrappleRect(Point location, int diameter)
     {
         return new Rectangle(
-            x: location.X - (GrappleDiameter / 2),
-            y: location.Y - (GrappleDiameter / 2),
-            width: GrappleDiameter,
-            height: GrappleDiameter);
+            x: location.X - (diameter / 2),
+            y: location.Y - (diameter / 2),
+            width: diameter,
+            height: diameter);
     }
 
 

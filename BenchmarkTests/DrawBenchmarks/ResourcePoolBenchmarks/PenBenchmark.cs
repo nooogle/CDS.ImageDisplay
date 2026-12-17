@@ -4,13 +4,21 @@ using BenchmarkDotNet.Attributes;
 namespace BenchmarkTests.DrawBenchmarks.ResourcePoolBenchmarks;
 
 [MemoryDiagnoser]
-internal sealed class PenBenchmark : IDisposable
+public class PenBenchmark : IDisposable
 {
     private readonly Pen _pen = new(Color.White);
+
+    /// <summary>
+    /// Satisfies <c>DrawingToolsPool.EnsureOnUIThread</c>; global setup runs on the benchmark thread.
+    /// </summary>
+    [GlobalSetup]
+    public void InstallUISynchronizationContext() =>
+        SynchronizationContext.SetSynchronizationContext(new System.Windows.Forms.WindowsFormsSynchronizationContext());
 
     public void Dispose()
     {
         _pen.Dispose();
+        GC.SuppressFinalize(this);
     }
 
     private static readonly CDS.ImageDisplay.WinForms   .Overlays.PenSpec s_lineSpec1 = new()
@@ -33,7 +41,7 @@ internal sealed class PenBenchmark : IDisposable
 
 
     [Benchmark(Baseline = true)]
-    public static void CreateAndDisposePen()
+    public void CreateAndDisposePen()
     {
         var pen = new Pen(color: s_lineSpec1.Color, width: s_lineSpec1.Width)
         {
@@ -55,7 +63,7 @@ internal sealed class PenBenchmark : IDisposable
 
 
     [Benchmark]
-    public static void AccessPenFromResourcePool()
+    public void AccessPenFromResourcePool()
     {
         var pen = CDS.ImageDisplay.WinForms.Overlays.DrawingToolsPool.GetPen(s_lineSpec1);
         pen = CDS.ImageDisplay.WinForms.Overlays.DrawingToolsPool.GetPen(s_lineSpec1);

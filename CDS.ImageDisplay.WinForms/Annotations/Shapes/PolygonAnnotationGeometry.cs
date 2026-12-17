@@ -79,7 +79,7 @@ public sealed class PolygonAnnotationGeometry : AnnotationGeometry
         {
             foreach (PointF h in displayPoints)
             {
-                AnnotationHandleHelper.DrawHandle(graphics, pen, brush, h);
+                AnnotationHandleHelper.DrawHandle(mapper, graphics, pen, brush, h);
             }
         }
     }
@@ -95,7 +95,7 @@ public sealed class PolygonAnnotationGeometry : AnnotationGeometry
 
         for (int i = 0; i < displayPoints.Length; i++)
         {
-            if (AnnotationHandleHelper.IsNearPoint(displayPoint, displayPoints[i], hitBorder))
+            if (AnnotationHandleHelper.IsNearPoint(panel, displayPoint, displayPoints[i], hitBorder))
             {
                 return AnnotationHitInfo.Handle(i);
             }

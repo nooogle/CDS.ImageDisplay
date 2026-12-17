@@ -97,7 +97,7 @@ public sealed class EllipseAnnotationGeometry : AnnotationGeometry
             PointF[] handles = GetDisplayHandles(mapper);
             foreach (PointF h in handles)
             {
-                AnnotationHandleHelper.DrawHandle(graphics, pen, brush, h);
+                AnnotationHandleHelper.DrawHandle(mapper, graphics, pen, brush, h);
             }
         }
     }
@@ -111,7 +111,7 @@ public sealed class EllipseAnnotationGeometry : AnnotationGeometry
 
         for (int i = 0; i < handles.Length; i++)
         {
-            if (AnnotationHandleHelper.IsNearPoint(displayPoint, handles[i], hitBorder))
+            if (AnnotationHandleHelper.IsNearPoint(panel, displayPoint, handles[i], hitBorder))
             {
                 return AnnotationHitInfo.Handle(i);
             }

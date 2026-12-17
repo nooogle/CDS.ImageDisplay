@@ -25,6 +25,7 @@ internal sealed partial class FormTestLauncher : Form
 
     private void AddDemos()
     {
+        AddDisplayOptionsNodes();
         AddBasicsDemoNodes();
         AddOtherDemoNodes();
         AddTextPanelDemoNodes();
@@ -34,6 +35,22 @@ internal sealed partial class FormTestLauncher : Form
         AddUtilsDemoNodes();
 
         menuTree.ExpandAllGroups();
+    }
+
+    private void AddDisplayOptionsNodes()
+    {
+        MenuGroup displayOptions = menuTree.AddGroup("Display options");
+
+        displayOptions.AddItem(
+            name: "Options window",
+            tooltip: "Switch overlay anti-aliasing, DPI-scaled overlay handles and pens, and smooth zoomed-out rendering on every open demo; open this first",
+            action: DemoForms.DisplayOptions.FormDisplayOptions.ShowOnOwnThread);
+
+        displayOptions.AddItem(
+            name: "Zoom-out test image",
+            tooltip: "8000×6000 zone plate with a fine grid and a live paint-time readout",
+            parent: this,
+            createForm: () => new DemoForms.DisplayOptions.FormZoomedOutTestImage());
     }
 
     private void AddOverlayManagerDemoNodes()

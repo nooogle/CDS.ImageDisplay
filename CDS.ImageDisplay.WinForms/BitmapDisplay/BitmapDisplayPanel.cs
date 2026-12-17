@@ -5,6 +5,7 @@ using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Threading;
 using System.Windows.Forms;
+using CDS.ImageDisplay.WinForms.Overlays;
 using CDS.ImageDisplay.WinForms.Utils;
 
 namespace CDS.ImageDisplay.WinForms.BitmapDisplay;
@@ -57,6 +58,18 @@ public partial class BitmapDisplayPanel : UserControl, ICoordinateMapper
     private readonly Stopwatch _stopwatch = new();
     private readonly DragManager _dragManager;
     private readonly ZoomManager _zoomManager;
+
+    /// <summary>How long the view must stay still before a zoomed-out image is re-rendered smoothly.</summary>
+    private const int SettleMilliseconds = 250;
+
+    private const float LogicalDpi = 96f;
+
+    private readonly SmoothedImageCache _smoothedImageCache = new();
+    private System.Windows.Forms.Timer? _settleTimer;
+    private bool _renderSmoothedOnNextPaint;
+
+    /// <summary>Incremented whenever the displayed pixels change (new image or palette). UI thread only.</summary>
+    private int _displayedImageVersion;
 
 
     /// <summary>
@@ -209,7 +222,9 @@ public partial class BitmapDisplayPanel : UserControl, ICoordinateMapper
     /// (pending) image is being swapped in; therefore, callers should
     /// use this method with caution since it's more of a diagnostics 
     /// tool than for sharing image data. Only access it from the UI thread and
-    /// don't hold on to the reference.
+    /// don't hold on to the reference. Don't modify it in place: with
+    /// <see cref="ZoomedOutRendering.SmoothWhenIdle"/> a cached render of it can keep being shown;
+    /// call <see cref="SetImage(Bitmap?)"/> with the changed image instead.
     /// </remarks>
     [Category(s_categoryCDS)]
     public Bitmap? DisplayImage => _displayImage.Image;
@@ -405,6 +420,7 @@ public partial class BitmapDisplayPanel : UserControl, ICoordinateMapper
             ImageSizeChanged?.Invoke(this, new ImageSizeChangedEventArgs(originalImageSize, _virtualDisplay.ImageSize));
         }
 
+        _displayedImageVersion++;
         Invalidate();
     }
 
@@ -448,6 +464,8 @@ public partial class BitmapDisplayPanel : UserControl, ICoordinateMapper
                 _pendingDisplayImage.Dispose();
             }
 
+            _settleTimer?.Dispose();
+            _smoothedImageCache.Dispose();
             components?.Dispose();
         }
 
@@ -629,6 +647,117 @@ public partial class BitmapDisplayPanel : UserControl, ICoordinateMapper
 
 
     /// <summary>
+    /// Anti-aliases everything drawn in <see cref="PaintOver"/>: ROIs, line selections, overlays and your own
+    /// handlers. Off by default, which is the fastest option.
+    /// </summary>
+    /// <remarks>
+    /// When set, the Graphics passed to <see cref="PaintOver"/> handlers starts with
+    /// <see cref="SmoothingMode.AntiAlias"/> and <see cref="PixelOffsetMode.Half"/>; the half-pixel offset
+    /// keeps 1-pixel lines on whole coordinates crisp. The image and <see cref="PaintUnder"/> are unaffected,
+    /// and a handler that sets its own modes (as the annotation manager and text panel do) keeps them.
+    /// </remarks>
+    [Category(s_categoryCDS)]
+    [DefaultValue(false)]
+    [Description("Anti-aliases ROIs, line selections, overlays and other PaintOver drawing.")]
+    public bool OverlayAntiAliasing
+    {
+        get;
+        set
+        {
+            if (field == value) { return; }
+            field = value;
+            Invalidate();
+        }
+    }
+
+
+    /// <summary>
+    /// Treats overlay handle sizes as logical (96 dpi) pixels and scales them to this panel's DPI. Off by
+    /// default, which keeps them in device pixels as before.
+    /// </summary>
+    /// <remarks>
+    /// Applies to ROI grapples (<c>ROIWithGrapplesShape.GrappleDiameter</c>), line selection handles
+    /// (<c>LineSelectionShape.HandleDiameter</c>), annotation handles, and the <c>DragBorder</c> hit-test
+    /// margin of the ROI, line selection and annotation managers, for both drawing and hit-testing. At
+    /// 200% display scaling a 6-pixel grapple is drawn 12 pixels across. The properties themselves keep
+    /// the values you set.
+    /// </remarks>
+    [Category(s_categoryCDS)]
+    [DefaultValue(false)]
+    [Description("Scales ROI grapples, line and annotation handles and drag margins with the display DPI.")]
+    public bool ScaleOverlayHandlesWithDpi
+    {
+        get;
+        set
+        {
+            if (field == value) { return; }
+            field = value;
+            Invalidate();
+        }
+    }
+
+
+    /// <summary>
+    /// Treats overlay pen widths as logical (96 dpi) pixels and scales them to this panel's DPI. Off by
+    /// default, which keeps them in device pixels as before.
+    /// </summary>
+    /// <remarks>
+    /// Applies to every pen taken from <see cref="DrawingToolsPool"/> while <see cref="PaintOver"/> is being
+    /// raised: ROI and line selection outlines, annotation and overlay shapes, and your own handlers if they
+    /// use the pool. Pens you create yourself are not changed. Turn it off where lines must stay exactly one
+    /// device pixel wide; at 150% scaling a 1-pixel pen becomes 1.5 pixels, which looks best with
+    /// <see cref="OverlayAntiAliasing"/>.
+    /// </remarks>
+    [Category(s_categoryCDS)]
+    [DefaultValue(false)]
+    [Description("Scales overlay pen widths with the display DPI.")]
+    public bool ScaleOverlayPensWithDpi
+    {
+        get;
+        set
+        {
+            if (field == value) { return; }
+            field = value;
+            Invalidate();
+        }
+    }
+
+
+    /// <summary>
+    /// How the image is drawn when it is shown smaller than its native size. Defaults to
+    /// <see cref="BitmapDisplay.ZoomedOutRendering.NearestNeighbour"/>, the fastest option.
+    /// At 1:1 and above the image is always drawn nearest-neighbour.
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">The value is not a defined option.</exception>
+    [Category(s_categoryCDS)]
+    [DefaultValue(ZoomedOutRendering.NearestNeighbour)]
+    [Description("How the image is drawn when shown smaller than its native size.")]
+    public ZoomedOutRendering ZoomedOutRendering
+    {
+        get;
+        set
+        {
+            if (value is not (ZoomedOutRendering.NearestNeighbour or ZoomedOutRendering.SmoothWhenIdle))
+            {
+                throw new ArgumentOutOfRangeException(nameof(value), value, "Not a defined ZoomedOutRendering.");
+            }
+
+            if (field == value) { return; }
+            field = value;
+
+            if (value == ZoomedOutRendering.NearestNeighbour)
+            {
+                _settleTimer?.Stop();
+                _renderSmoothedOnNextPaint = false;
+                _smoothedImageCache.Clear();
+            }
+
+            Invalidate();
+        }
+    } = ZoomedOutRendering.NearestNeighbour;
+
+
+    /// <summary>
     /// Palette mode applied to 8bpp indexed images.
     /// </summary>
     /// <remarks>
@@ -715,6 +844,7 @@ public partial class BitmapDisplayPanel : UserControl, ICoordinateMapper
         }
 
         _displayImage.GreyscalePalette = palette;
+        _displayedImageVersion++;
         Invalidate();
     }
 
@@ -948,7 +1078,7 @@ public partial class BitmapDisplayPanel : UserControl, ICoordinateMapper
             PaintNoImageHatch(e);
         }
 
-        PaintOver?.Invoke(this, new PaintOverEventArgs(this, e.Graphics));
+        RaisePaintOver(e.Graphics);
 
         _stopwatch.Stop();
         TimingMetrics.ForegroundPaint = _stopwatch.Elapsed;
@@ -963,18 +1093,97 @@ public partial class BitmapDisplayPanel : UserControl, ICoordinateMapper
         if (_displayImage.Image == null)
         { return; }
 
-        GraphicsState graphicsState = paintEventArgs.Graphics.Save();
+        Graphics graphics = paintEventArgs.Graphics;
+        Bitmap image = _displayImage.Image;
+        RectangleF paintRect = _virtualDisplay.PaintRect;
+        bool isZoomedOut = paintRect.Width < image.Width;
 
-        paintEventArgs.Graphics.InterpolationMode = InterpolationMode.NearestNeighbor;
-        paintEventArgs.Graphics.SmoothingMode = SmoothingMode.None;
-        paintEventArgs.Graphics.PixelOffsetMode = PixelOffsetMode.Half;
+        if (ZoomedOutRendering != ZoomedOutRendering.SmoothWhenIdle || !isZoomedOut)
+        {
+            // A settle that fired while zoomed in must not make the next zoomed-out paint, typically mid-gesture,
+            // run the slow render.
+            _settleTimer?.Stop();
+            _renderSmoothedOnNextPaint = false;
 
-        paintEventArgs.Graphics.DrawImage(
-            image: _displayImage.Image,
-            rect: _virtualDisplay.PaintRect);
+            ImagePainter.Draw(graphics, image, paintRect, InterpolationMode.NearestNeighbor);
+            return;
+        }
 
-        paintEventArgs.Graphics.Restore(graphicsState);
+        if (_smoothedImageCache.TryDraw(graphics, paintRect, ClientRectangle, _displayedImageVersion))
+        {
+            return;
+        }
+
+        if (_renderSmoothedOnNextPaint)
+        {
+            _renderSmoothedOnNextPaint = false;
+            _smoothedImageCache.RenderAndDraw(graphics, image, paintRect, ClientRectangle, _displayedImageVersion);
+            return;
+        }
+
+        ImagePainter.Draw(graphics, image, paintRect, InterpolationMode.NearestNeighbor);
+        RestartSettleTimer();
     }
+
+
+    private void RestartSettleTimer()
+    {
+        if (_settleTimer is null)
+        {
+            _settleTimer = new System.Windows.Forms.Timer { Interval = SettleMilliseconds };
+            _settleTimer.Tick += (_, _) =>
+            {
+                _settleTimer.Stop();
+                _renderSmoothedOnNextPaint = true;
+                Invalidate();
+            };
+        }
+
+        _settleTimer.Stop();
+        _settleTimer.Start();
+    }
+
+
+    /// <summary>
+    /// Raises <see cref="PaintOver"/> with the overlay options applied: anti-aliasing on the Graphics, and
+    /// the pen width scale on <see cref="DrawingToolsPool"/> for the duration of the handlers.
+    /// </summary>
+    internal void RaisePaintOver(Graphics graphics)
+    {
+        if (OverlayAntiAliasing)
+        {
+            graphics.SmoothingMode = SmoothingMode.AntiAlias;
+            // Without the half-pixel offset, 1-pixel lines on integer coordinates straddle two pixels and blur.
+            graphics.PixelOffsetMode = PixelOffsetMode.Half;
+        }
+
+        float previousPenWidthScale = DrawingToolsPool.PenWidthScale;
+        DrawingToolsPool.PenWidthScale = ScaleOverlayPensWithDpi ? DeviceDpi / LogicalDpi : 1f;
+
+        try
+        {
+            PaintOver?.Invoke(this, new PaintOverEventArgs(this, graphics));
+        }
+        finally
+        {
+            DrawingToolsPool.PenWidthScale = previousPenWidthScale;
+        }
+    }
+
+
+    /// <summary>
+    /// Converts <paramref name="logicalPixels"/> (96 dpi) to device pixels at <paramref name="deviceDpi"/>.
+    /// </summary>
+    internal static int ScaleToDpi(int logicalPixels, int deviceDpi) =>
+        (int)Math.Round(logicalPixels * (deviceDpi / (double)LogicalDpi));
+
+
+    /// <summary>
+    /// The device-pixel size of an overlay handle, grapple or hit-test margin given in logical pixels:
+    /// scaled to this panel's DPI when <see cref="ScaleOverlayHandlesWithDpi"/> is set, otherwise unchanged.
+    /// </summary>
+    internal int ScaleOverlayHandle(int logicalPixels) =>
+        ScaleOverlayHandlesWithDpi ? ScaleToDpi(logicalPixels, DeviceDpi) : logicalPixels;
 
 
     /// <summary>

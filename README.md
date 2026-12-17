@@ -33,7 +33,7 @@ bitmapDisplayPanel.SetImage(bitmap);   // safe to call from any thread
 
 | Area | Summary |
 |---|---|
-| [Display](docs/display.md) | Zoom/pan, display modes, thread-safe updates, coordinate mapping, overlay scale factor, greyscale palette modes, custom image sources, paint hooks |
+| [Display](docs/display.md) | Zoom/pan, display modes, thread-safe updates, coordinate mapping, overlay scale factor, greyscale palette modes, custom image sources, paint hooks, rendering quality options (overlay anti-aliasing, DPI-scaled overlays, smooth zoomed-out images) |
 | [Overlays](docs/overlays.md) | `OverlayManager` — drop-in component that keeps and paints shapes and a caption box, callable from any thread; static shapes (`RectangleShape`, `CircleShape`, `EllipseShape`, `DonutShape`, `LineShape`, …), `DrawingSpec`, `TextPanelStd` |
 | [Annotations](docs/annotations.md) | Interactive freehand annotation, shape recognition, serialization, custom shapes |
 | [Regions of interest](docs/regions-of-interest.md) | `SingleROIManager`, `MultipleROIManager`, line selection |
