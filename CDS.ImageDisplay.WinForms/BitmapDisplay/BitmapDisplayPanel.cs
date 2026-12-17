@@ -222,7 +222,9 @@ public partial class BitmapDisplayPanel : UserControl, ICoordinateMapper
     /// (pending) image is being swapped in; therefore, callers should
     /// use this method with caution since it's more of a diagnostics 
     /// tool than for sharing image data. Only access it from the UI thread and
-    /// don't hold on to the reference.
+    /// don't hold on to the reference. Don't modify it in place: with
+    /// <see cref="ZoomedOutRendering.SmoothWhenIdle"/> a cached render of it can keep being shown;
+    /// call <see cref="SetImage(Bitmap?)"/> with the changed image instead.
     /// </remarks>
     [Category(s_categoryCDS)]
     public Bitmap? DisplayImage => _displayImage.Image;
@@ -1098,6 +1100,11 @@ public partial class BitmapDisplayPanel : UserControl, ICoordinateMapper
 
         if (ZoomedOutRendering != ZoomedOutRendering.SmoothWhenIdle || !isZoomedOut)
         {
+            // A settle that fired while zoomed in must not make the next zoomed-out paint, typically mid-gesture,
+            // run the slow render.
+            _settleTimer?.Stop();
+            _renderSmoothedOnNextPaint = false;
+
             ImagePainter.Draw(graphics, image, paintRect, InterpolationMode.NearestNeighbor);
             return;
         }
