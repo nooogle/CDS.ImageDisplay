@@ -68,7 +68,7 @@ public sealed class RectAnnotationGeometry : AnnotationGeometry
         {
             foreach (PointF h in GetHandleDisplayPoints(displayRect))
             {
-                AnnotationHandleHelper.DrawHandle(graphics, pen, brush, h);
+                AnnotationHandleHelper.DrawHandle(mapper, graphics, pen, brush, h);
             }
         }
     }
@@ -83,7 +83,7 @@ public sealed class RectAnnotationGeometry : AnnotationGeometry
 
         for (int i = 0; i < handles.Length; i++)
         {
-            if (AnnotationHandleHelper.IsNearPoint(displayPoint, handles[i], hitBorder))
+            if (AnnotationHandleHelper.IsNearPoint(panel, displayPoint, handles[i], hitBorder))
             {
                 return AnnotationHitInfo.Handle(i);
             }

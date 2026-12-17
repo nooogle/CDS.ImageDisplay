@@ -185,3 +185,30 @@ bitmapDisplayPanel.PaintOver += (sender, e) =>
 `PaintUnder` fires before the image is composited; `PaintOver` fires after. Both pass a `PaintOverEventArgs` with `Sender` (the panel), `Graphics`, and `PaintRect`.
 
 `PaintRectChanged` fires whenever the region occupied by the image changes (e.g. on zoom, pan, or resize), which is useful for synchronising external overlays.
+
+## Rendering quality options
+
+Four panel properties trade speed for appearance. All are off by default, which is the fastest behaviour and the one earlier versions had, so turn on only what an application needs.
+
+| Property | Default | When on |
+|---|---|---|
+| `OverlayAntiAliasing` | `false` | `PaintOver` handlers start with `SmoothingMode.AntiAlias` and `PixelOffsetMode.Half`, so ROIs, line selections, overlays and your own drawing are anti-aliased. The half-pixel offset keeps 1-pixel lines on whole coordinates crisp. The image and `PaintUnder` are unaffected. |
+| `ScaleOverlayHandlesWithDpi` | `false` | ROI grapples, line selection handles, annotation handles and the `DragBorder` hit-test margins are treated as logical (96 dpi) pixels and scaled to the panel's DPI, for drawing and hit-testing. At 200% a 6-pixel grapple is 12 pixels across and as easy to grab as at 100%. |
+| `ScaleOverlayPensWithDpi` | `false` | Pens taken from `DrawingToolsPool` while `PaintOver` is raised are scaled to the panel's DPI. Leave it off where measurement lines must stay exactly one device pixel wide. Pens you create yourself are not changed. |
+| `ZoomedOutRendering` | `NearestNeighbour` | `SmoothWhenIdle`: below 1:1 the image is drawn nearest-neighbour while it is panned, zoomed or updated, then rendered once with high-quality filtering after it has been still for a quarter of a second. Later repaints, such as dragging an ROI, reuse that render. |
+
+```csharp
+// Crisp-looking overlays that keep their physical size on high-DPI monitors:
+panel.OverlayAntiAliasing = true;
+panel.ScaleOverlayHandlesWithDpi = true;
+panel.ScaleOverlayPensWithDpi = true;
+
+// No shimmer or moiré on large images viewed zoomed out:
+panel.ZoomedOutRendering = ZoomedOutRendering.SmoothWhenIdle;
+```
+
+At 1:1 and above the image is always drawn nearest-neighbour, whatever `ZoomedOutRendering` is set to, so every image pixel stays a sharp block.
+
+The smooth render costs time in proportion to the source pixels it covers: on an 8000×6000 image it takes roughly 85–150 ms, against 30–65 ms for a nearest-neighbour paint (the `ImagePaintBenchmark` in `BenchmarkTests`). It runs once per settle rather than on every paint, but a drag that starts at that moment waits for it to finish. While new frames keep arriving, as with live video, the panel never settles and stays nearest-neighbour. The render is held in a bitmap the size of the visible image area, so expect up to about 8 MB per panel at 1920×1080.
+
+The DPI options take effect when the application is DPI-aware — `PerMonitorV2` to follow each monitor. A DPI-unaware application always sees 96 dpi, so they change nothing.

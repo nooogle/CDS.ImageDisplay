@@ -65,8 +65,8 @@ public sealed class LineAnnotationGeometry : AnnotationGeometry
 
         if (isSelected)
         {
-            AnnotationHandleHelper.DrawHandle(graphics, pen, brush, startDisplay);
-            AnnotationHandleHelper.DrawHandle(graphics, pen, brush, endDisplay);
+            AnnotationHandleHelper.DrawHandle(mapper, graphics, pen, brush, startDisplay);
+            AnnotationHandleHelper.DrawHandle(mapper, graphics, pen, brush, endDisplay);
         }
     }
 
@@ -78,12 +78,12 @@ public sealed class LineAnnotationGeometry : AnnotationGeometry
         PointF startDisplay = panel.MapImageToDisplay(new PointF(Start.X, Start.Y), DisplayPixelAlign.Centre);
         PointF endDisplay = panel.MapImageToDisplay(new PointF(End.X, End.Y), DisplayPixelAlign.Centre);
 
-        if (AnnotationHandleHelper.IsNearPoint(displayPoint, startDisplay, hitBorder))
+        if (AnnotationHandleHelper.IsNearPoint(panel, displayPoint, startDisplay, hitBorder))
         {
             return AnnotationHitInfo.Handle(HandleStart);
         }
 
-        if (AnnotationHandleHelper.IsNearPoint(displayPoint, endDisplay, hitBorder))
+        if (AnnotationHandleHelper.IsNearPoint(panel, displayPoint, endDisplay, hitBorder))
         {
             return AnnotationHitInfo.Handle(HandleEnd);
         }

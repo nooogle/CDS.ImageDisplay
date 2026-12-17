@@ -9,15 +9,22 @@ namespace CDS.ImageDisplay.WinForms.Annotations.Internal;
 /// </summary>
 internal static class AnnotationHandleHelper
 {
-    /// <summary>Diameter of selection handles in display pixels.</summary>
+    /// <summary>
+    /// Diameter of selection handles in display pixels, or in logical pixels when the panel's
+    /// <see cref="BitmapDisplayPanel.ScaleOverlayHandlesWithDpi"/> is set.
+    /// </summary>
     internal const int HandleDiameter = 8;
 
     /// <summary>
     /// Returns true when the mouse is within handle-capture distance of a display point.
     /// </summary>
-    internal static bool IsNearPoint(Point mouseDisplay, PointF handleDisplay, int extraBorder = 0)
+    /// <param name="panel">The panel being hit-tested; supplies the handle scale.</param>
+    /// <param name="mouseDisplay">The mouse position in display coordinates.</param>
+    /// <param name="handleDisplay">The handle centre in display coordinates.</param>
+    /// <param name="extraBorder">Additional capture distance in display pixels, already scaled by the caller.</param>
+    internal static bool IsNearPoint(BitmapDisplayPanel panel, Point mouseDisplay, PointF handleDisplay, int extraBorder)
     {
-        float radius = (HandleDiameter / 2f) + extraBorder;
+        float radius = (panel.ScaleOverlayHandle(HandleDiameter) / 2f) + extraBorder;
         float dx = mouseDisplay.X - handleDisplay.X;
         float dy = mouseDisplay.Y - handleDisplay.Y;
         return (dx * dx) + (dy * dy) <= radius * radius;
@@ -26,11 +33,20 @@ internal static class AnnotationHandleHelper
     /// <summary>
     /// Draws a circular handle centred at a display-coordinate point.
     /// </summary>
-    internal static void DrawHandle(Graphics graphics, System.Drawing.Pen pen, System.Drawing.Brush brush, PointF centreDisplay)
+    /// <param name="mapper">
+    /// The mapper being drawn through. A <see cref="BitmapDisplayPanel"/> supplies the handle scale; any other
+    /// mapper, such as the identity mapper used to render annotations into a bitmap, draws at the base size.
+    /// </param>
+    /// <param name="graphics">The target.</param>
+    /// <param name="pen">The outline pen.</param>
+    /// <param name="brush">The fill brush.</param>
+    /// <param name="centreDisplay">The handle centre in display coordinates.</param>
+    internal static void DrawHandle(ICoordinateMapper mapper, Graphics graphics, System.Drawing.Pen pen, System.Drawing.Brush brush, PointF centreDisplay)
     {
-        float r = HandleDiameter / 2f;
-        graphics.FillEllipse(brush, centreDisplay.X - r, centreDisplay.Y - r, HandleDiameter, HandleDiameter);
-        graphics.DrawEllipse(pen, centreDisplay.X - r, centreDisplay.Y - r, HandleDiameter, HandleDiameter);
+        int diameter = mapper is BitmapDisplayPanel panel ? panel.ScaleOverlayHandle(HandleDiameter) : HandleDiameter;
+        float r = diameter / 2f;
+        graphics.FillEllipse(brush, centreDisplay.X - r, centreDisplay.Y - r, diameter, diameter);
+        graphics.DrawEllipse(pen, centreDisplay.X - r, centreDisplay.Y - r, diameter, diameter);
     }
 
     /// <summary>

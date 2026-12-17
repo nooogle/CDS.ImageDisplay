@@ -423,27 +423,29 @@ public partial class SingleROIManager : Component
 
         Rectangle committedROIInDisplayCoordinates = BitmapDisplayPanel!.MapImageToDisplay(committedROI, BitmapDisplay.DisplayPixelAlign.TopLeft);
 
+        int dragBorder = BitmapDisplayPanel.ScaleOverlayHandle(DragBorder);
+
         Rectangle hitTestROI = committedROIInDisplayCoordinates;
-        hitTestROI.Inflate(DragBorder, DragBorder);
+        hitTestROI.Inflate(dragBorder, dragBorder);
 
         if (!hitTestROI.Contains(mouseLocationOnDisplay))
         { return ROIDragMode.None; }
 
-        return mouseLocationOnDisplay.X < committedROIInDisplayCoordinates.Left + DragBorder
-            ? mouseLocationOnDisplay.Y < committedROIInDisplayCoordinates.Top + DragBorder
+        return mouseLocationOnDisplay.X < committedROIInDisplayCoordinates.Left + dragBorder
+            ? mouseLocationOnDisplay.Y < committedROIInDisplayCoordinates.Top + dragBorder
                 ? ROIDragMode.TopLeftCorner
-                : mouseLocationOnDisplay.Y > committedROIInDisplayCoordinates.Bottom - DragBorder
+                : mouseLocationOnDisplay.Y > committedROIInDisplayCoordinates.Bottom - dragBorder
                     ? ROIDragMode.BottomLeftCorner
                     : ROIDragMode.LeftEdge
-            : mouseLocationOnDisplay.X > committedROIInDisplayCoordinates.Right - DragBorder
-                ? mouseLocationOnDisplay.Y < committedROIInDisplayCoordinates.Top + DragBorder
+            : mouseLocationOnDisplay.X > committedROIInDisplayCoordinates.Right - dragBorder
+                ? mouseLocationOnDisplay.Y < committedROIInDisplayCoordinates.Top + dragBorder
                             ? ROIDragMode.TopRightCorner
-                            : mouseLocationOnDisplay.Y > committedROIInDisplayCoordinates.Bottom - DragBorder
+                            : mouseLocationOnDisplay.Y > committedROIInDisplayCoordinates.Bottom - dragBorder
                                 ? ROIDragMode.BottomRightCorner
                                 : ROIDragMode.RightEdge
-                : mouseLocationOnDisplay.Y < committedROIInDisplayCoordinates.Top + DragBorder
+                : mouseLocationOnDisplay.Y < committedROIInDisplayCoordinates.Top + dragBorder
                             ? ROIDragMode.TopEdge
-                            : mouseLocationOnDisplay.Y > committedROIInDisplayCoordinates.Bottom - DragBorder
+                            : mouseLocationOnDisplay.Y > committedROIInDisplayCoordinates.Bottom - dragBorder
                                         ? ROIDragMode.BottomEdge
                                         : ROIDragMode.WholeROI;
     }

@@ -281,7 +281,7 @@ public partial class AnnotationManager : Component
 
     private void HandleMouseDownSelected(MouseEventArgs e, BitmapDisplayPanel panel)
     {
-        AnnotationHitInfo hit = _selectedAnnotation!.Geometry.HitTest(panel, e.Location, DragBorder);
+        AnnotationHitInfo hit = _selectedAnnotation!.Geometry.HitTest(panel, e.Location, panel.ScaleOverlayHandle(DragBorder));
 
         if (hit.Kind != AnnotationHitKind.None && CanEdit)
         {
@@ -614,7 +614,7 @@ public partial class AnnotationManager : Component
             Annotation annotation = _annotations[i];
             if (annotation == exclude) { continue; }
 
-            AnnotationHitInfo hit = annotation.Geometry.HitTest(panel, displayPoint, DragBorder);
+            AnnotationHitInfo hit = annotation.Geometry.HitTest(panel, displayPoint, panel.ScaleOverlayHandle(DragBorder));
             if (hit.Kind != AnnotationHitKind.None) { return (annotation, hit); }
         }
 
@@ -629,7 +629,7 @@ public partial class AnnotationManager : Component
     {
         if (_selectedAnnotation != null)
         {
-            AnnotationHitInfo hit = _selectedAnnotation.Geometry.HitTest(panel, displayPoint, DragBorder);
+            AnnotationHitInfo hit = _selectedAnnotation.Geometry.HitTest(panel, displayPoint, panel.ScaleOverlayHandle(DragBorder));
             if (hit.Kind != AnnotationHitKind.None)
             {
                 panel.Cursor = hit.Kind == AnnotationHitKind.MoveBody ? Cursors.SizeAll : Cursors.Cross;

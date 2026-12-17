@@ -62,7 +62,7 @@ public sealed class CrosshairAnnotationGeometry : AnnotationGeometry
 
         if (isSelected)
         {
-            AnnotationHandleHelper.DrawHandle(graphics, pen, brush, c);
+            AnnotationHandleHelper.DrawHandle(mapper, graphics, pen, brush, c);
         }
     }
 
@@ -72,7 +72,7 @@ public sealed class CrosshairAnnotationGeometry : AnnotationGeometry
         if (panel == null) { throw new ArgumentNullException(nameof(panel)); }
 
         PointF centreDisplay = panel.MapImageToDisplay(new PointF(Centre.X, Centre.Y), DisplayPixelAlign.Centre);
-        return AnnotationHandleHelper.IsNearPoint(displayPoint, centreDisplay, hitBorder)
+        return AnnotationHandleHelper.IsNearPoint(panel, displayPoint, centreDisplay, hitBorder)
             ? AnnotationHitInfo.Move
             : AnnotationHitInfo.Miss;
     }
