@@ -19,7 +19,8 @@ internal class Program
         [
             typeof(DrawBenchmarks.ResourcePoolBenchmarks.PenBenchmark),
             typeof(DrawBenchmarks.ResourcePoolBenchmarks.BrushBenchmark),
-            typeof(DrawBenchmarks.ResourcePoolBenchmarks.FontBenchmark)
+            typeof(DrawBenchmarks.ResourcePoolBenchmarks.FontBenchmark),
+            typeof(DrawBenchmarks.ImagePaintBenchmarks.ImagePaintBenchmark)
         ]);
         switcher.Run(args);
     }
