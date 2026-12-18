@@ -252,7 +252,7 @@ public partial class MultipleROIManager : Component
     {
         if (!DoesHaveImageToWorkWith)
         { return; }
-        if (IsSpacebarPressed())
+        if (Win32Imports.IsSpacebarPressed())
         { return; }
 
         var mouseLocationOnImage = Point.Round(BitmapDisplayPanel!.MapDisplayToImage(mouseLocationOnThisControl));
@@ -363,12 +363,6 @@ public partial class MultipleROIManager : Component
 
         _refreshSelectionSentry = false;
     }
-
-
-    /// <summary>
-    /// True if the spacebar is pressed.
-    /// </summary>
-    private static bool IsSpacebarPressed() => (Win32Imports.GetKeyState(Win32Imports.VK_SPACE) & 0x8000) != 0;
 
 
     /// <summary>
