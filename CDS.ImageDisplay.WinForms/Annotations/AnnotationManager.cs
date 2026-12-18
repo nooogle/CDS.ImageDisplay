@@ -250,7 +250,7 @@ public partial class AnnotationManager : Component
 
     private void BitmapDisplayPanel_MouseDown(object? sender, MouseEventArgs e)
     {
-        if (e.Button != MouseButtons.Left || IsSpacebarPressed()) { return; }
+        if (e.Button != MouseButtons.Left || Win32Imports.IsSpacebarPressed()) { return; }
 
         BitmapDisplayPanel panel = BitmapDisplayPanel!;
 
@@ -670,7 +670,4 @@ public partial class AnnotationManager : Component
         _recognitionDescriptors.Add(new LineAnnotationDescriptor());
         _recognitionDescriptors.Add(new PolygonAnnotationDescriptor());
     }
-
-    private static bool IsSpacebarPressed() =>
-        (Win32Imports.GetKeyState(Win32Imports.VK_SPACE) & 0x8000) != 0;
 }
