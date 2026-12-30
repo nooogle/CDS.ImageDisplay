@@ -1,6 +1,6 @@
 <Project>
 	<PropertyGroup>
-		<MinVerTagPrefix>V</MinVerTagPrefix>
+		<MinVerTagPrefix>v</MinVerTagPrefix>
 		<PublishRepositoryUrl>true</PublishRepositoryUrl>
 		<EmbedUntrackedSources>true</EmbedUntrackedSources>
 		<ContinuousIntegrationBuild Condition="'$(CI)' == 'true'">true</ContinuousIntegrationBuild>

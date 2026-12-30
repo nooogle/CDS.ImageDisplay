@@ -56,7 +56,7 @@ dotnet test
 dotnet pack CDS.ImageDisplay.WinForms
 ```
 
-Versioning is handled by [MinVer](https://github.com/adamralph/minver) using a `V` tag prefix (e.g. `V2.2.0`).
+Versioning is handled by [MinVer](https://github.com/adamralph/minver) using a lowercase `v` tag prefix (e.g. `v3.9.2`). Releases up to `V3.9.1` kept their uppercase tags.
 
 ## License
 
