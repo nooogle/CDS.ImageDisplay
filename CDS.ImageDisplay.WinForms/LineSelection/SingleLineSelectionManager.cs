@@ -52,7 +52,8 @@ public partial class SingleLineSelectionManager : Component
     } = 10;
 
     /// <summary>
-    /// Fired when the committed line changes.
+    /// Fired when a drag or an assignment commits a new or changed line.
+    /// Clearing the line or clamping it to a new image size does not raise this event.
     /// </summary>
     public event EventHandler<CommittedLineChangedEventArgs>? CommittedLineChanged;
 
@@ -186,36 +187,7 @@ public partial class SingleLineSelectionManager : Component
     public (Point Start, Point End)? CommittedLine
     {
         get => _hasCommittedLine ? (_committedLineStart, _committedLineEnd) : null;
-        set
-        {
-            (Point Start, Point End)? oldValue = _hasCommittedLine ? (_committedLineStart, _committedLineEnd) : null;
-
-            if (!imageSizeHasValue())
-            {
-                ClearCommittedLine();
-                return;
-            }
-
-            if (value is null)
-            {
-                ClearCommittedLine();
-                return;
-            }
-
-            Point clampedStart = ClampToImageBounds(value.Value.Start);
-            Point clampedEnd = ClampToImageBounds(value.Value.End);
-
-            if (!_hasCommittedLine || clampedStart != _committedLineStart || clampedEnd != _committedLineEnd)
-            {
-                _committedLineStart = clampedStart;
-                _committedLineEnd = clampedEnd;
-                _hasCommittedLine = true;
-                CommittedLineChanged?.Invoke(this, new CommittedLineChangedEventArgs((_committedLineStart, _committedLineEnd)));
-                BitmapDisplayPanel?.Invalidate();
-            }
-
-            bool imageSizeHasValue() => _imageSize.HasValue && _imageSize.Value.Width > 0 && _imageSize.Value.Height > 0;
-        }
+        set => SetCommittedLine(value, notify: true);
     }
 
     /// <summary>
@@ -278,13 +250,9 @@ public partial class SingleLineSelectionManager : Component
     {
         _imageSize = e.NewSize == Size.Empty ? null : e.NewSize;
 
-        if (_hasCommittedLine && _imageSize.HasValue)
+        if (_hasCommittedLine)
         {
-            CommittedLine = (_committedLineStart, _committedLineEnd);
-        }
-        else if (!_imageSize.HasValue)
-        {
-            ClearCommittedLine();
+            SetCommittedLine(CommittedLine, notify: false);
         }
     }
 
@@ -522,6 +490,31 @@ public partial class SingleLineSelectionManager : Component
         _hasLiveDraggingLine = false;
         _liveDraggingLineStart = Point.Empty;
         _liveDraggingLineEnd = Point.Empty;
+    }
+
+    private void SetCommittedLine((Point Start, Point End)? value, bool notify)
+    {
+        if (value is null || !CanWorkWithLine)
+        {
+            ClearCommittedLine();
+            return;
+        }
+
+        Point clampedStart = ClampToImageBounds(value.Value.Start);
+        Point clampedEnd = ClampToImageBounds(value.Value.End);
+
+        if (!_hasCommittedLine || clampedStart != _committedLineStart || clampedEnd != _committedLineEnd)
+        {
+            _committedLineStart = clampedStart;
+            _committedLineEnd = clampedEnd;
+            _hasCommittedLine = true;
+            if (notify)
+            {
+                CommittedLineChanged?.Invoke(this, new CommittedLineChangedEventArgs((_committedLineStart, _committedLineEnd)));
+            }
+
+            BitmapDisplayPanel?.Invalidate();
+        }
     }
 
     private void ClearCommittedLine()
