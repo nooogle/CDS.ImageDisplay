@@ -1,6 +1,5 @@
 <Project>
 	<PropertyGroup>
-		<MinVerTagPrefix>v</MinVerTagPrefix>
 		<PublishRepositoryUrl>true</PublishRepositoryUrl>
 		<EmbedUntrackedSources>true</EmbedUntrackedSources>
 		<ContinuousIntegrationBuild Condition="'$(CI)' == 'true'">true</ContinuousIntegrationBuild>
@@ -10,6 +9,9 @@
 		<!-- High/critical advisories break the build in CI only, so a new
 		     advisory published mid-session never blocks local work. -->
 		<WarningsAsErrors Condition="'$(CI)' == 'true'">$(WarningsAsErrors);NU1903;NU1904</WarningsAsErrors>
+		<!-- TreatWarningsAsErrors would otherwise make every advisory an error in Release. -->
+		<WarningsNotAsErrors>$(WarningsNotAsErrors);NU1901;NU1902</WarningsNotAsErrors>
+		<WarningsNotAsErrors Condition="'$(CI)' != 'true'">$(WarningsNotAsErrors);NU1903;NU1904</WarningsNotAsErrors>
 
 
 		<ApplicationVisualStyles>true</ApplicationVisualStyles>
@@ -19,9 +21,15 @@
 	
 	</PropertyGroup>
 
-	<ItemGroup>
-		<PackageReference Include="MinVer" Version="8.0.0" PrivateAssets="All" />
-		<PackageReference Include="Microsoft.SourceLink.GitHub" Version="11.0.101" PrivateAssets="All" />
-	</ItemGroup>
+	<PropertyGroup>
+		<!-- MinVer: new tags use a lowercase v prefix, e.g. v1.2.3. -->
+		<MinVerTagPrefix>v</MinVerTagPrefix>
+
+		<Nullable>enable</Nullable>
+		<TreatWarningsAsErrors Condition="'$(Configuration)' == 'Release'">true</TreatWarningsAsErrors>
+
+		<!-- Reproducible builds -->
+		<Deterministic>true</Deterministic>
+	</PropertyGroup>
 
 </Project>
