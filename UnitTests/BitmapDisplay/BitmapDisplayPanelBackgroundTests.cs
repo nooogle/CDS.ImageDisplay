@@ -81,6 +81,42 @@ public sealed class BitmapDisplayPanelBackgroundTests
     });
 
 
+    [TestMethod]
+    [DataRow(BitmapDisplayMode.FitToWindowCentred)]
+    [DataRow(BitmapDisplayMode.Free)]
+    public void ClearImage_ImageFilledThePanel_ShowsTheDefaultPattern(BitmapDisplayMode mode) => OnUIThread(() =>
+    {
+        using BitmapDisplayPanel panel = CreatePanel();
+        panel.Size = new Size(PanelWidth, PanelWidth);
+        SetRedImage(panel);
+        panel.DisplayMode = mode;
+        panel.PaintRect.Size.Should().Be(new SizeF(PanelWidth, PanelWidth));
+
+        panel.ClearImage();
+
+        panel.PaintRect.IsEmpty.Should().BeTrue();
+        CountPixelsOffThePattern(panel, y => y < PanelWidth).Should().Be(0);
+    });
+
+
+    [TestMethod]
+    public void BackColor_SetToTheInheritedColourThenReset_RepaintsBothTimes() => OnUIThread(() =>
+    {
+        using BitmapDisplayPanel panel = CreatePanel();
+        _ = panel.Handle;
+        int repaints = 0;
+        panel.Invalidated += (_, _) => repaints++;
+
+        panel.BackColor = panel.BackColor;
+        repaints.Should().BeGreaterThan(0);
+
+        repaints = 0;
+        panel.ResetBackColor();
+        repaints.Should().BeGreaterThan(0);
+        CountPixelsOffThePattern(panel, _ => true).Should().Be(0);
+    });
+
+
     private static void OnUIThread(Action test) => UIThreadHarness.Run(new QueuedSynchronizationContext(), test);
 
 

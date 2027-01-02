@@ -1196,6 +1196,24 @@ public partial class BitmapDisplayPanel : UserControl, ICoordinateMapper
 
 
     /// <summary>
+    /// The colour behind and around the image. Setting it, to any colour, replaces the default pattern.
+    /// </summary>
+    public override Color BackColor
+    {
+        get => base.BackColor;
+
+        set
+        {
+            base.BackColor = value;
+
+            // The base repaints only if the colour looks different, but setting the inherited colour, or
+            // resetting it, also switches the default pattern off or on.
+            Invalidate();
+        }
+    }
+
+
+    /// <summary>
     /// True if the app has set neither <see cref="Control.BackgroundImage"/> nor <see cref="Control.BackColor"/>
     /// on this panel, so the background is the library's own pattern.
     /// </summary>
