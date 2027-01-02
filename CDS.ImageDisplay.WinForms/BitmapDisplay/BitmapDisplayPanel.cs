@@ -1329,7 +1329,7 @@ public partial class BitmapDisplayPanel : UserControl, ICoordinateMapper
 
     /// <summary>
     /// Synchronise the zoom and target display centre of this display
-    /// from another display.
+    /// from another display, and the target image centre if the other display has an image.
     /// </summary>
     public void SyncPaintRectFromOther(BitmapDisplayPanel sender)
     {
@@ -1337,7 +1337,10 @@ public partial class BitmapDisplayPanel : UserControl, ICoordinateMapper
 
         Zoom = sender.Zoom;
         TargetDisplayCentre = sender.TargetDisplayCentre;
-        TargetImageCentre = sender.TargetImageCentre;
+
+        // Clearing a panel's image raises PaintRectChanged, where apps call this. Copying the centre of an
+        // image that has gone would push this panel's image off centre.
+        if (!sender.ImageSize.IsEmpty) { TargetImageCentre = sender.TargetImageCentre; }
     }
 
 
