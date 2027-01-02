@@ -34,6 +34,19 @@ public sealed class BitmapDisplayPanelSyncTests
     });
 
 
+    [TestMethod]
+    public void SyncPaintRectFromOther_OtherHasNoImage_StillCopiesItsZoom() => OnSyncedPanels((master, follower) =>
+    {
+        master.ClearImage();
+        master.Zoom = 4;
+
+        follower.SyncPaintRectFromOther(master);
+
+        follower.Zoom.Should().Be(4);
+        follower.TargetImageCentre.Should().Be(new PointF(25, 25));
+    });
+
+
     private static void OnSyncedPanels(Action<BitmapDisplayPanel, BitmapDisplayPanel> test) =>
         UIThreadHarness.Run(new QueuedSynchronizationContext(), () =>
         {
