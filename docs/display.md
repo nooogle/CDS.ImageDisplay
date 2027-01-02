@@ -19,6 +19,10 @@ bitmapDisplayPanel.SetImage(bitmap);   // safe to call from any thread
 
 Set via the `DisplayMode` property (also available in the WinForms designer under the **CDS** category).
 
+## Background
+
+With no settings at all, a faint pastel checkerboard fills the panel while there is no image, and surrounds the image once there is one. To use something else, set `BackColor` or `BackgroundImage`. Either one replaces the pattern in both places.
+
 ## Zoom and pan
 
 Zoom and pan are available in `Free` mode.
