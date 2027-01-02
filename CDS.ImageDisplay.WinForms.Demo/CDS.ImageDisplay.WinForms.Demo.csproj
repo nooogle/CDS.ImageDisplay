@@ -86,7 +86,9 @@
 
   <ItemGroup>
     <EmbeddedResource Update="Properties\Resources.resx">
-      <Generator>ResXFileCodeGenerator</Generator>
+      <!-- Windows only: on a Mac, C# Dev Kit regenerates Resources.Designer.cs without the entries that
+           point to a file, which breaks the build. -->
+      <Generator Condition="'$(OS)' == 'Windows_NT'">ResXFileCodeGenerator</Generator>
       <LastGenOutput>Resources.Designer.cs</LastGenOutput>
     </EmbeddedResource>
   </ItemGroup>
