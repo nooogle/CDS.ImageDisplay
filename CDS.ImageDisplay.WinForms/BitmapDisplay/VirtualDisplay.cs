@@ -175,7 +175,8 @@ public class VirtualDisplay
 
     /// <summary>
     /// Gets/sets the image size. The target image centre is recalculated to
-    /// be the centre of the image. The <see cref="PaintRect"/> is recalculated.
+    /// be the centre of the image. The <see cref="PaintRect"/> is recalculated, and is
+    /// empty if the size is.
     /// </summary>
     public Size ImageSize
     {
@@ -187,6 +188,10 @@ public class VirtualDisplay
             {
                 imageSize = value;
                 targetImageCentre = new PointF(imageSize.Width / 2.0f, imageSize.Height / 2.0f);
+
+                // Otherwise the old image's rectangle would outlive it, and the panel would paint round nothing.
+                if (imageSize.IsEmpty) { PaintRect = RectangleF.Empty; }
+
                 ForceApplyCurrentAutomaticMode();
             }
         }

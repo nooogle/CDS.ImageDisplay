@@ -51,6 +51,11 @@ public partial class BitmapDisplayPanel : UserControl, ICoordinateMapper
     /// </summary>
     private bool _isDisposed;
 
+    private static readonly PropertyDescriptor s_backColorProperty =
+        TypeDescriptor.GetProperties(typeof(BitmapDisplayPanel))[nameof(BackColor)]!;
+
+    private readonly SoftCheckerBackground _defaultBackground = new();
+
     private GreyscalePaletteMode _greyscalePaletteMode = GreyscalePaletteMode.Standard;
     private GreyscalePalette? _customGreyscalePalette;
 
@@ -466,6 +471,7 @@ public partial class BitmapDisplayPanel : UserControl, ICoordinateMapper
 
             _settleTimer?.Dispose();
             _smoothedImageCache.Dispose();
+            _defaultBackground.Dispose();
             components?.Dispose();
         }
 
@@ -1050,7 +1056,14 @@ public partial class BitmapDisplayPanel : UserControl, ICoordinateMapper
         bool shouldPaintBackground = _virtualDisplay.PaintRect.IsEmpty || (e.ClipRectangle != Rectangle.Truncate(clippedDrawingRect));
         if (shouldPaintBackground)
         {
-            base.OnPaintBackground(e);
+            if (UsesDefaultBackground)
+            {
+                _defaultBackground.Paint(e.Graphics, e.ClipRectangle, DeviceDpi);
+            }
+            else
+            {
+                base.OnPaintBackground(e);
+            }
         }
 
         _stopwatch.Stop();
@@ -1072,10 +1085,6 @@ public partial class BitmapDisplayPanel : UserControl, ICoordinateMapper
         if (AnythingToDisplay)
         {
             PaintBitmap(e);
-        }
-        else if (BackgroundImage is null)
-        {
-            PaintNoImageHatch(e);
         }
 
         RaisePaintOver(e.Graphics);
@@ -1187,17 +1196,32 @@ public partial class BitmapDisplayPanel : UserControl, ICoordinateMapper
 
 
     /// <summary>
-    /// Draws a light grey diagonal cross-hatch on a dark grey fill over the client area when no image
-    /// is loaded. Set <see cref="Control.BackgroundImage"/> to replace it.
+    /// The colour behind and around the image. Setting it, to any colour, replaces the default pattern.
     /// </summary>
-    private void PaintNoImageHatch(PaintEventArgs paintEventArgs)
+    public override Color BackColor
     {
-        using var hatchBrush = new HatchBrush(
-            HatchStyle.DiagonalCross,
-            foreColor: Color.FromArgb(88, 88, 88),
-            backColor: Color.FromArgb(48, 48, 48));
-        paintEventArgs.Graphics.FillRectangle(hatchBrush, ClientRectangle);
+        get => base.BackColor;
+
+        set
+        {
+            base.BackColor = value;
+
+            // The base repaints only if the colour looks different, but setting the inherited colour, or
+            // resetting it, also switches the default pattern off or on.
+            Invalidate();
+        }
     }
+
+
+    /// <summary>
+    /// True if the app has set neither <see cref="Control.BackgroundImage"/> nor <see cref="Control.BackColor"/>
+    /// on this panel, so the background is the library's own pattern.
+    /// </summary>
+    /// <remarks>
+    /// Comparing colours can't tell this, because a panel that sets no BackColor reports its parent's.
+    /// </remarks>
+    private bool UsesDefaultBackground =>
+        BackgroundImage is null && !s_backColorProperty.ShouldSerializeValue(this);
 
 
     /// <summary>
